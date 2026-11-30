@@ -113,6 +113,9 @@ test("readiness: untouched lessons are named and keep the band low", () => {
   const r = E.readiness(lessons, {}, NOW);
   assert.ok(r.step <= 2, r.band);
   assert.match(r.reasons[0].text, /2 of 3 lessons not practised yet: Graphing lines, Direct variation/);
+  const none = E.readiness(lessons.map(l => Object.assign({}, l, { rec: null })), {}, NOW);
+  assert.equal(none.band, "needs");
+  assert.match(none.reasons[0].text, /No practice yet on any of this test's 3 lessons/);
 });
 
 test("readiness: broad, strong, recent practice is 'strong'", () => {

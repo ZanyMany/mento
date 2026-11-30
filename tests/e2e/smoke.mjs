@@ -98,10 +98,32 @@ await page.waitForTimeout(150);
 check(await page.isVisible("#tpCard"), "today's plan card shows");
 await shot("08-today-with-test");
 
+// ---- test detail: preparation estimate with reasons ----
+await page.click("#testList .trow");
+await page.waitForTimeout(150);
+check(await page.isVisible("#tdetail"), "test detail opens from the Today list");
+check(/Needs preparation|Developing understanding|Approaching readiness|Strong preparation/.test(await page.textContent("#tdetail")), "test shows a preparation band");
+check(/not a prediction of your mark/.test(await page.textContent("#tdetail")), "readiness carries its disclaimer");
+await shot("08b-test-detail");
+
+// ---- built-in lesson evidence counts toward a test containing that lesson ----
+const linked = await page.evaluate(() => {
+  const k = "Math|9|Linear relations|Equation of a line (y = mx + b)";
+  S.tests.push({ id: "t2", name: "Lines quiz", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: S.tests[0].date, lessons: [{ key: k, u: "Equation of a line (y = mx + b)", unit: "Linear relations" }] });
+  save(); return testReadiness(S.tests[1]).answers;
+});
+check(linked > 0, "built-in quiz answers count toward the matching test lesson");
+await page.evaluate(() => nav("today"));
+check(await page.isVisible("#nextCard"), "What to study next card shows");
+await page.click("#nextList .go");
+await page.waitForTimeout(150);
+check(await page.isVisible("#quiz"), "a recommendation starts practice");
+await page.evaluate(() => nav("today"));
+
 // ---- state survives reload ----
 await page.reload();
 await page.waitForTimeout(400);
-check(await page.evaluate(() => (S.tests || []).length) === 1, "data persists across reload");
+check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
 
 // ---- desktop width ----
 await page.setViewportSize({ width: 1280, height: 900 });

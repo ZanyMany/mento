@@ -169,6 +169,27 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .spin { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; flex: none }
 @keyframes sp { to { transform: rotate(360deg) } }
 .err { color: var(--bad); font-size: 14px }
+.next .rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line) }
+.next .rec:first-child { border-top: 0; padding-top: 4px }
+.next .rec b { font-weight: 700 } .next .rec p { grid-column: 1 / 2; margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4 }
+.next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
+.next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
+.next .rec.top b { font-size: 17px }
+.bandm { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin: 2px 0 4px }
+.bandm i { height: 8px; border-radius: 2px; background: var(--line) }
+.bandm[data-s="1"] i.on { background: var(--bad) } .bandm[data-s="2"] i.on { background: var(--warn) }
+.bandm[data-s="3"] i.on { background: var(--ink) } .bandm[data-s="4"] i.on { background: var(--good) }
+.bandname { margin: 0 }
+ul.why { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 8px }
+ul.why li { padding-left: 18px; position: relative; line-height: 1.4; font-size: 15px }
+ul.why li::before { content: ""; position: absolute; left: 0; top: .5em; width: 8px; height: 8px; border-radius: 2px; background: var(--muted) }
+ul.why li.bad::before { background: var(--bad) } ul.why li.warn::before { background: var(--warn) } ul.why li.good::before { background: var(--good) }
+.lrow { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line) }
+.lrow:first-of-type { border-top: 0 }
+.lrow .n { font-weight: 600; min-width: 0 } .lrow p { grid-column: 1 / -1; margin: 0; font-size: 13px; color: var(--muted); line-height: 1.4 }
+.lrow .acts { display: flex; gap: 8px; align-items: center }
+.pill.new { color: var(--muted); background: var(--paper); border: 1px solid var(--line) }
+.trow .band { font-size: 12px; color: var(--muted) }
 .storewarn { position: sticky; top: 0; z-index: 50; background: var(--bad-bg); color: var(--bad); border-bottom: 1px solid var(--bad); padding: 10px 16px; font-size: 14px; line-height: 1.4 }
 /* personalize */
 .field { display: flex; flex-direction: column; gap: 8px }
@@ -398,6 +419,11 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <h1 class="brand">mento<i aria-hidden="true"></i></h1>
       <span class="chip" title="Day streak"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3c1 3 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-4-1-6 1-9z"/></svg><span id="streakN">0</span></span>
     </div>
+    <div class="card next" id="nextCard" hidden>
+      <span class="label">What to study next</span>
+      <div id="nextList"></div>
+      <p class="muted small">Picked from your practice answers and test dates. Estimates come from practice in Mento, not your school marks.</p>
+    </div>
     <div class="card today" id="todayCard" hidden>
       <span class="label" id="todayLabel">Today</span>
       <h3 id="todayTitle"></h3>
@@ -624,6 +650,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   </section>
 
   <section id="cards" class="view" hidden></section>
+  <section id="tdetail" class="view" hidden></section>
   <section id="write" class="view" hidden></section>
 
   <section id="qset" class="view" hidden>
@@ -805,7 +832,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
     const names = a => a.slice(0, 3).map(l => l.name).join(", ") + (a.length > 3 ? ` and ${a.length - 3} more` : "");
     const reasons = [];
-    if (untouched.length) reasons.push({ tone: "bad", text: `${untouched.length} of ${L.length} lesson${L.length === 1 ? "" : "s"} not practised yet: ${names(untouched)}.` });
+    if (untouched.length && untouched.length < L.length) reasons.push({ tone: "bad", text: `${untouched.length} of ${L.length} lesson${L.length === 1 ? "" : "s"} not practised yet: ${names(untouched)}.` });
     if (thin.length) reasons.push({ tone: "warn", text: `Too few answers to judge ${names(thin)}.` });
     if (weakest && weakest.st.current < 0.6) reasons.push({ tone: "bad", text: `${weakest.name} is your weakest lesson (about ${pct(weakest.st.current)}% on recent practice).` });
     const rec = L.find(l => l.st.recurring.length);
@@ -816,7 +843,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     if (writtenAvg !== null) reasons.push({ tone: writtenAvg >= 0.7 ? "good" : "warn", text: `Written answers average about ${pct(writtenAvg)}% (AI-marked, so treat it as a rough guide).` });
     const strong = covered.filter(l => l.st.status === "solid");
     if (strong.length) reasons.push({ tone: "good", text: `Solid: ${names(strong)}.` });
-    if (!allEv.length) reasons.unshift({ tone: "bad", text: "No practice on this test's lessons yet." });
+    if (!allEv.length) reasons.unshift({ tone: "bad", text: `No practice yet on ${L.length === 1 ? "this test's lesson" : `any of this test's ${L.length} lessons`}. Start with one to get a first estimate.` });
 
     return { band, label: BANDS.find(b => b.id === band).label, step: BANDS.find(b => b.id === band).step, coverage, perf, coveredMean,
       answers: allEv.length, reasons, lessons: L, weakest, untouched, hintRate };
@@ -1175,6 +1202,8 @@ const REGION_TEXT = {
 
 const OFFLINE = { "Math|9|Linear relations|Equation of a line (y = mx + b)":"math", "Science|9|Chemistry|Atomic structure":"chem", "English|9|Reading & literature|Literary devices":"eng", "Science|10|Biology|Cell division (mitosis)":"bio" };
 const DRILL_LEN = 5;
+// Built-in topics belong to a curriculum lesson; evidence is stored under that lesson's key.
+const OFFLINE_KEY = Object.fromEntries(Object.entries(OFFLINE).map(([k, id]) => [id, k]));
 CATS.CA = CAT_CA;
 // Ontario course levels by grade: grade 9 is de-streamed, grade 10 is Academic/Applied, grades 11-12 are U/C/M/E
 const LEVELS = { "9":["De-streamed"], "10":["Academic","Applied"], "11":["University","Uni/College","College","Workplace"], "12":["University","Uni/College","College","Workplace"] };
@@ -1210,7 +1239,7 @@ function migrateState(o) {
     Object.entries(o.plans || {}).forEach(([id, p]) => {
       const t = TOPICS.find(x => x.id === id) || (o.mine || []).find(x => x.id === id) || Object.values(o.gen || {}).find(x => x.id === id);
       if (!t || /^p/.test(id) || !p || !p.scores) return;
-      const key = t.key || t.id, when = Date.parse(p.created) || Date.now();
+      const key = t.key || OFFLINE_KEY[t.id] || t.id, when = Date.parse(p.created) || Date.now();
       const ev = [];
       Object.entries(p.scores).forEach(([k, sc]) => { const nm = t.skills[k] ? t.skills[k].name : k; for (let i = 0; i < 3; i++) ev.push({ at: when, s: nm, d: 2, ok: i < Math.round(sc * 3), ty: "mc", src: "import" }); });
       o.mastery[key] = { name: t.name, subject: t.subject, ev };
@@ -1283,10 +1312,10 @@ const shuffle = a => { a = a.slice(); for (let i = a.length-1; i > 0; i--) { con
 const avg = a => a.length ? a.reduce((x,y) => x+y, 0) / a.length : 0;
 const topicById = id => TOPICS.find(t => t.id === id) || (S.mine || []).find(t => t.id === id) || Object.values(S.gen || {}).find(t => t.id === id) || Object.values(S.ptests || {}).find(t => t.id === id);
 const status = s => s >= .75 ? "solid" : s >= .4 ? "shaky" : "missing";
-const statusWord = { solid:"Solid", shaky:"Shaky", missing:"Missing" };
+const statusWord = { solid:"Got it", shaky:"Shaky", missing:"Not yet" };
 const statusColor = { solid:"var(--good)", shaky:"var(--warn)", missing:"var(--bad)" };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write"];
+const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write","tdetail"];
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 1600); }
 
 // ---------- Navigation ----------
@@ -1307,7 +1336,93 @@ document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => nav(b.d
 document.querySelectorAll("[data-go]").forEach(b => b.onclick = () => nav(b.dataset.go));
 
 // ---------- Today ----------
-function readiness(id) { const p = S.plans[id]; return p ? avg(Object.values(p.scores)) : null; }
+// ---------- Understanding model glue (the maths lives in MentoEngine) ----------
+// Evidence is keyed by lesson (curriculum key) so regenerating questions never loses progress.
+const topicKey = t => t ? (t.practice && t.testId ? "test:" + t.testId : (t.key || OFFLINE_KEY[t.id] || t.id)) : null;
+const stateOf = key => MentoEngine.topicState(S.mastery[key]);
+function readiness(id) { const t = topicById(id); return t ? stateOf(topicKey(t)).current : null; }
+const PILL = { new:"new", early:"new", developing:"shaky", solid:"solid", weak:"missing", fading:"shaky" };
+const SHORT = { new:"Not started", early:"Started", developing:"Developing", solid:"Solid", weak:"Needs work", fading:"Review" };
+const topicForKey = key => lessonTopic(key) || topicById(key) || null;
+const canPractise = key => !/^test:/.test(key) && !!(sampler || topicForKey(key));
+function ctxForKey(key) {
+  for (const tst of upcomingTests()) { const l = tst.lessons.find(x => x.key === key); if (l) return planCtx(tst, l); }
+  const t = topicForKey(key);
+  if (t && (t.ctx || t.key)) return ctxForTopic(t);
+  const parts = key.replace(/^US:/, "").split("|");
+  if (parts.length >= 3) return { key, sj: parts[0], g: parts[1], unit: parts.length > 3 ? parts[2] : "", u: parts[parts.length - 1], region: /^US:/.test(key) ? "US" : "CA" };
+  return t ? { topicId: t.id } : null;
+}
+// Record one answered question as evidence. Practice-test questions are credited to the lesson
+// their skill is named after when that match is clear; otherwise to the test as a whole.
+function recordAnswer(t, q, ok, extra = {}) {
+  let key = topicKey(t), name = t.practice ? t.subject : OFFLINE_KEY[t.id] ? OFFLINE_KEY[t.id].split("|").pop() : t.name;
+  const skill = (t.skills[q.k] || {}).name || q.k;
+  if (t.practice && t.testId) {
+    const tst = (S.tests || []).find(x => x.id === t.testId), n = MentoEngine.normText(skill);
+    const l = tst && tst.lessons.find(x => { const m = MentoEngine.normText(x.u); return m && (m === n || n.includes(m) || m.includes(n)); });
+    if (l) { key = l.key; name = l.u; }
+  }
+  if (!key) return;
+  MentoEngine.addEvents(S.mastery, key, { name, subject: t.subject }, [{ at: Date.now(), sid: (Q && Q.sid) || Date.now(), s: skill, d: q.d || 2, ok: !!ok,
+    ty: q.ty || "mc", h: !!extra.h, src: Q && Q.mode === "drill" ? "drill" : t.practice ? "practice" : Q && Q.isReview ? "review" : "quiz", fp: MentoEngine.fingerprint(q) }]);
+}
+function testReadiness(tst) {
+  return MentoEngine.readiness(tst.lessons.map(l => ({ key: l.key, name: l.u, rec: S.mastery[l.key] })), { practice: (S.practiceRuns || {})[tst.id] });
+}
+const bandMeter = step => `<div class="bandm" data-s="${step}" aria-hidden="true">${[1,2,3,4].map(i => `<i class="${i <= step ? "on" : ""}"></i>`).join("")}</div>`;
+
+// ---------- What to study next ----------
+const ACTION = { diagnose:["Find out where you stand","Start"], practice:["Practise","Practise"], mistakes:["Fix a repeated mistake","Fix it"], review:["Quick review","Review"] };
+function recItems() {
+  const items = [];
+  upcomingTests().forEach(tst => tst.lessons.forEach(l => items.push({ key: l.key, name: l.u, rec: S.mastery[l.key], testName: testName(tst), daysLeft: daysUntil(tst.date) })));
+  Object.entries(S.mastery || {}).forEach(([key, m]) => items.push({ key, name: m.name || key, rec: m, daysLeft: null }));
+  return items.filter(it => canPractise(it.key));
+}
+function runRec(r) {
+  if (r.action === "mistakes") return startMistakeReview(r.key, r.st.recurring[0] && r.st.recurring[0].skill);
+  const ctx = ctxForKey(r.key); if (!ctx) return;
+  const len = r.action === "review" ? 5 : null;
+  if (ctx.key) return planQuiz(ctx, len);
+  nextQuizLen = len; startDiag(ctx.topicId);
+}
+function renderNextCard() {
+  const recs = MentoEngine.recommend(recItems(), Date.now(), 3);
+  $("nextCard").hidden = !recs.length;
+  $("nextList").innerHTML = recs.map((r, i) => `<div class="rec${i === 0 ? " top" : ""}"><b>${esc(ACTION[r.action][0])}: ${esc(r.name)}</b>
+    <p>${esc(r.reason)}</p><button class="go" data-i="${i}">${esc(ACTION[r.action][1])}</button></div>`).join("");
+  $("nextList").querySelectorAll(".go").forEach(b => b.onclick = () => runRec(recs[Number(b.dataset.i)]));
+}
+
+// ---------- Test detail: preparation estimate ----------
+let tdId = null;
+function openTest(id) {
+  const tst = (S.tests || []).find(x => x.id === id); if (!tst) return home();
+  tdId = id;
+  const r = testReadiness(tst), du = daysUntil(tst.date);
+  const when = du === 0 ? "today" : du === 1 ? "tomorrow" : du > 1 ? `in ${du} days` : "already passed";
+  const canPT = !!(sampler || (S.ptests[tst.id] && S.ptests[tst.id].lessonsSig === tst.lessons.map(l => l.key).join(",")));
+  $("tdetail").innerHTML = `
+    <div class="row"><button class="x" id="tdBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">${esc(tst.course || tst.sj)}</span></div>
+    <div><h1>${esc(testName(tst))}</h1><p class="muted" style="margin-top:6px">${esc(niceDay(tst.date))} · ${esc(when)} · ${tst.lessons.length} lesson${tst.lessons.length === 1 ? "" : "s"}</p></div>
+    <div class="card"><span class="label">Preparation estimate</span>
+      <h2 class="bandname">${esc(r.label)}</h2>${bandMeter(r.step)}
+      <ul class="why">${r.reasons.slice(0, 5).map(x => `<li class="${x.tone}">${esc(x.text)}</li>`).join("")}</ul>
+      <p class="muted small">Based on ${r.answers} practice answer${r.answers === 1 ? "" : "s"} in Mento. It's an estimate of how prepared you are, not a prediction of your mark.</p></div>
+    <div class="card"><span class="label">Lessons on this test</span>
+      ${r.lessons.map((l, i) => `<div class="lrow"><span class="n">${esc(l.name)}</span><span class="acts"><span class="pill ${PILL[l.st.status]}">${esc(SHORT[l.st.status])}</span>
+        ${canPractise(l.key) ? `<button class="go cb" data-i="${i}">Practise</button>` : ""}</span>
+        ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
+      ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
+    ${canPT ? `<button class="btn" id="tdPT">Take a timed practice test</button>` : ""}
+    <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
+  $("tdBack").onclick = () => nav("today");
+  $("tdEdit").onclick = () => startTestSetup(id);
+  if ($("tdPT")) $("tdPT").onclick = () => startPracticeTest(tst);
+  $("tdetail").querySelectorAll(".lrow .go").forEach(b => b.onclick = () => { const l = r.lessons[Number(b.dataset.i)], ctx = ctxForKey(l.key); if (ctx && ctx.key) showHub(ctx); else if (ctx) showHub(ctx); });
+  flow("tdetail");
+}
 function renderToday() {
   $("streakN").textContent = S.streak;
   const p = S.active && S.plans[S.active], t = p && topicById(S.active);
@@ -1322,13 +1437,15 @@ function renderToday() {
     $("todayBtn").onclick = () => d.skill === "review" ? startDiag(S.active, true) : startLesson(S.active, idx);
   } else $("todayCard").hidden = true;
   if (upcomingTests().length) $("todayCard").hidden = true;
-  const ids = Object.keys(S.plans).filter(id => topicById(id)).sort((a,b) => (S.plans[b].created || "").localeCompare(S.plans[a].created || ""));
-  renderPlanCard(); renderReviewCard();
-  $("progCard").hidden = !ids.length; $("emptyCard").hidden = !!ids.length || !$("tpCard").hidden;
-  $("progList").innerHTML = ids.map(id => { const t = topicById(id), r = readiness(id), st = status(r);
-    return `<button class="prog" data-id="${esc(id)}"><span class="n">${esc(t.name)}</span><span class="pct">${Math.round(r*100)}%</span>
-      <span class="s">${esc(t.subject)}${id === S.active ? " · active plan" : ""}</span><span class="meter"><i style="width:${Math.max(4,r*100)}%;background:${statusColor[st]}"></i></span></button>`; }).join("");
-  $("progList").querySelectorAll(".prog").forEach(b => b.onclick = () => { S.active = b.dataset.id; save(); renderToday(); window.scrollTo({ top:0, behavior:"smooth" }); });
+  const keys = Object.keys(S.mastery || {}).filter(k => !/^test:/.test(k) && (S.mastery[k].ev || []).length)
+    .sort((a, b) => S.mastery[b].ev[S.mastery[b].ev.length - 1].at - S.mastery[a].ev[S.mastery[a].ev.length - 1].at).slice(0, 6);
+  const ids = Object.keys(S.plans).filter(id => topicById(id));
+  renderNextCard(); renderPlanCard(); renderReviewCard();
+  $("progCard").hidden = !keys.length; $("emptyCard").hidden = !!keys.length || !!ids.length || !$("tpCard").hidden;
+  $("progList").innerHTML = keys.map(k => { const m = S.mastery[k], st = stateOf(k), nm = m.name || k;
+    return `<button class="prog" data-k="${esc(k)}"><span class="n">${esc(nm)}</span><span class="pill ${PILL[st.status]}">${esc(SHORT[st.status])}</span>
+      <span class="s">${esc(MentoEngine.explainTopic(nm, st))}</span></button>`; }).join("");
+  $("progList").querySelectorAll(".prog").forEach(b => b.onclick = () => { const ctx = ctxForKey(b.dataset.k); if (ctx) showHub(ctx); });
 }
 
 // ---------- Lessons ----------
@@ -1379,9 +1496,9 @@ function renderCatalog() {
   $("units").classList.toggle("nested", typeof units[0] === "object");
   S.done = S.done || {};
   const row = (u, unit) => {
-    const k = lessonKey(S.ui.s, S.ui.g, u, unit), t = sampler ? S.gen[k] : lessonTopic(k), r = t && readiness(t.id), d = !!S.done[k];
+    const k = lessonKey(S.ui.s, S.ui.g, u, unit), t = sampler ? S.gen[k] : lessonTopic(k), st = stateOf(k), r = st.status === "new" ? null : st, d = !!S.done[k];
     return `<div class="urow${d ? " done" : ""}"><button class="ck${d ? " on" : ""}" data-k="${esc(k)}" aria-pressed="${d}" aria-label="Mark ${esc(u)} complete"></button>
-      <button class="unit" data-u="${esc(u)}" data-unit="${esc(unit || "")}"><span class="n">${esc(u)}</span>${r !== null && r !== undefined && t ? `<span class="r has">${Math.round(r*100)}%</span>` : `<span class="r">${d ? "Done" : t ? "Ready" : "Start"} ›</span>`}</button></div>`;
+      <button class="unit" data-u="${esc(u)}" data-unit="${esc(unit || "")}"><span class="n">${esc(u)}</span>${r ? `<span class="r has">${esc(SHORT[r.status])}</span>` : `<span class="r">${d ? "Done" : t ? "Ready" : "Start"} ›</span>`}</button></div>`;
   };
   const nested = typeof units[0] === "object";
   const allKeys = nested ? units.flatMap(un => un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit))) : units.map(u => lessonKey(S.ui.s, S.ui.g, u));
@@ -1478,7 +1595,7 @@ function startDiag(tid, isReview = false) {
   if ($("qTimer")) $("qTimer").hidden = true;
   const t = topicById(tid); if (!t) return home();
   const total = Math.min(Number(nextQuizLen || t.len || S.prof.length) || 8, t.qs.length); nextQuizLen = null;
-  Q = { t, mode:"diag", isReview, used:new Set(), log:[], target:startTarget(t), total };
+  Q = { t, mode:"diag", isReview, used:new Set(), log:[], target:startTarget(t), total, sid: Date.now(), before: stateOf(topicKey(t)) };
   flow("quiz"); nextQ();
 }
 function startLesson(tid, dayIdx) {
@@ -1492,7 +1609,7 @@ function startDrill(tid, dayIdx) {
   const t = topicById(tid), skill = S.plans[tid].days[dayIdx].skill;
   const pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill);
   let order = []; while (order.length < DRILL_LEN) order = order.concat(shuffle(pool));
-  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN };
+  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() };
   flow("quiz"); nextQ();
 }
 function pickDiag() {
@@ -1507,13 +1624,13 @@ function pickDiag() {
 }
 function nextQ() {
   const n = Q.log.length;
-  if (n >= Q.total) return Q.mode === "diag" ? finishDiag() : finishDrill();
+  if (n >= Q.total) return Q.mode === "diag" ? finishDiag() : Q.mode === "mistakes" ? finishMistakes() : finishDrill();
   const qi = Q.mode === "diag" ? pickDiag() : Q.order[n];
   if (Q.used) Q.used.add(qi);
   Q.cur = qi;
   const q = Q.t.qs[qi];
   $("fb").hidden = true;
-  $("qMeta").textContent = Q.mode === "diag" ? `${Q.t.name}` : `Drill · ${Q.t.skills[q.k].name}`;
+  $("qMeta").textContent = Q.mode === "diag" ? `${Q.t.name}` : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
   $("qCount").textContent = `${n+1}/${Q.total}`;
   $("qBar").style.width = `${n / Q.total * 100}%`;
   $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join("");
@@ -1528,6 +1645,7 @@ function answer(btn) {
     if (b.dataset.v === q.a) b.classList.add("right"); else if (b !== btn) b.classList.add("dim"); });
   if (!ok) btn.classList.add("wrong");
   Q.log.push({ qi:Q.cur, ok, picked:btn.dataset.v });
+  recordAnswer(Q.t, q, ok);
   S.stats.answered++; save();
   if (Q.mode === "diag") Q.target = Math.max(1, Math.min(3, Q.target + (ok ? 1 : -1)));
   $("qBar").style.width = `${Q.log.length / Q.total * 100}%`;
@@ -1575,12 +1693,45 @@ function missedHTML(t, log) {
 function finishDiag() {
   const { t, log, isReview } = Q, scores = scoreLog(t, log);
   const before = isReview && S.plans[t.id] ? avg(Object.values(S.plans[t.id].scores)) : null;
-  if (isReview) bumpStreak();
+  if (log.length >= 3) bumpStreak();
   S.stats.quizzes++;
+  if (t.practice && t.testId) { S.practiceRuns = S.practiceRuns || {}; (S.practiceRuns[t.testId] = S.practiceRuns[t.testId] || []).push({ n: log.length, got: log.filter(l => l.ok).length, at: Date.now() }); S.practiceRuns[t.testId] = S.practiceRuns[t.testId].slice(-10); }
   S.plans[t.id] = { scores, days: buildPlan(scores), created: new Date().toISOString() };
   S.active = t.id; if (t.key) markTask("quiz", t.key);
   scheduleReview(t, log.filter(l => l.ok).length / Math.max(1, log.length)); save();
   renderResults(t, scores, log, before);
+}
+// ---------- Mistake review: the skill you keep missing, with questions you haven't missed before ----------
+function startMistakeReview(key, skill) {
+  const t = topicForKey(key), ctx = ctxForKey(key);
+  const note = `Focus only on "${skill}". The student keeps getting this wrong, so test it from several different angles and explain the common mistake in each "why".`;
+  const regen = () => writeQuiz(ctx, { focus: ["concepts"], diff: S.prof.diff, len: "8", note });
+  if (!t) { if (sampler && ctx && ctx.key) regen(); return; }
+  const missed = new Set(((S.mastery[key] || {}).ev || []).filter(e => !e.ok && !e.void).map(e => e.fp));
+  const flagged = S.flagged || {};
+  const pool = t.qs.map((q, i) => i).filter(i => !flagged[MentoEngine.fingerprint(t.qs[i])] && (!skill || (t.skills[t.qs[i].k] || {}).name === skill));
+  const fresh = pool.filter(i => !missed.has(MentoEngine.fingerprint(t.qs[i])));
+  if (fresh.length < 3 && sampler && ctx && ctx.key) return regen();   // not enough new questions: write some
+  const order = shuffle(fresh.length >= 3 ? fresh : pool).slice(0, 5);
+  if (!order.length) { nextQuizLen = 5; return startDiag(t.id); }
+  if ($("qTimer")) $("qTimer").hidden = true;
+  Q = { t, mode: "mistakes", skill, order, log: [], total: order.length, sid: Date.now(), before: stateOf(key) };
+  flow("quiz"); nextQ();
+}
+function finishMistakes() {
+  const { t, skill, log } = Q, right = log.filter(l => l.ok).length;
+  if (log.length >= 3) bumpStreak();
+  S.stats.quizzes++; save();
+  const st = stateOf(topicKey(t)), still = st.recurring.find(r => r.skill === skill);
+  $("results").innerHTML = `
+    <span class="label">${esc(t.name)} · Mistake review</span>
+    <div class="big">${right}<span class="muted" style="font-size:.5em">/${log.length}</span></div>
+    <h2>${still ? `${esc(skill)} still needs work` : right >= log.length - 1 ? `Better on <span class="mark">${esc(skill || t.name)}</span>` : `Keep going on ${esc(skill || t.name)}`}</h2>
+    ${estimateCard(t, Q.before)}
+    ${missedHTML(t, log)}
+    <button class="btn" id="homeBtn">Back to today</button>`;
+  $("homeBtn").onclick = () => nav("today");
+  flow("results");
 }
 function finishDrill() {
   const { t, skill, dayIdx, log } = Q, p = S.plans[t.id];
@@ -1606,6 +1757,15 @@ function ring(pct) {
     <circle cx="42" cy="42" r="${r}" fill="none" stroke="${col}" stroke-width="9" stroke-linecap="round" stroke-dasharray="${c*pct/100} ${c}" transform="rotate(-90 42 42)"/>
     <text x="42" y="50" text-anchor="middle">${pct}</text></svg>`;
 }
+function estimateCard(t, before) {
+  const key = topicKey(t); if (!key) return "";
+  const st = stateOf(key), nm = t.practice ? testName((S.tests || []).find(x => x.id === t.testId) || { sj: "this" }) : t.name;
+  if (t.practice) return "";
+  const moved = before && before.status !== "new" && before.current !== null && st.current !== null ? st.current - before.current : null;
+  return `<div class="card"><div class="row top"><span class="label">Overall estimate for this ${t.key ? "lesson" : "topic"}</span><span class="pill ${PILL[st.status]}">${esc(st.label)}</span></div>
+    <p>${esc(MentoEngine.explainTopic(nm, st))}</p>
+    <p class="muted small">Built from all ${st.answers} answers you've given on ${esc(nm)}${moved !== null && Math.abs(moved) >= 0.03 ? `, ${moved > 0 ? "up" : "down"} from before this quiz` : ""}. One quiz never settles it on its own.</p></div>`;
+}
 function renderResults(t, scores, log, before) {
   const keys = Object.keys(scores).sort((a,b) => scores[a] - scores[b]);
   const solid = keys.filter(k => status(scores[k]) === "solid").map(k => t.skills[k].name);
@@ -1618,9 +1778,10 @@ function renderResults(t, scores, log, before) {
   $("results").innerHTML = `
     <span class="label">${esc(t.subject)} · Diagnosis</span>
     <h2>${headline}</h2>
-    <div class="card"><div class="score">${ring(pct)}<div><span class="label">Readiness</span>
+    <div class="card"><div class="score">${ring(pct)}<div><span class="label">This quiz</span>
       <p style="font-weight:600">${right} of ${log.length} correct${before !== null ? ` · ${pct >= Math.round(before*100) ? "up" : "down"} from ${Math.round(before*100)}%` : ""}</p>
       <p class="muted small">Harder questions count for more.</p></div></div></div>
+    ${estimateCard(t, Q && Q.before)}
     <div class="card"><span class="label">Breakdown</span>
       ${keys.map(k => { const st = status(scores[k]); return `<div class="skill"><h3>${esc(t.skills[k].name)}</h3><span class="pill ${st}">${statusWord[st]}</span>
         <div class="meter"><i style="width:${Math.max(4, scores[k]*100)}%;background:${statusColor[st]}"></i></div>
@@ -1763,7 +1924,8 @@ function showHub(ctx) {
   $("hubNotes").textContent = n ? "Read study notes" : "Make study notes";
   $("hubNotes").disabled = !n && (!sampler || !ctx.key);
   if (!n && !ctx.key) $("hubNotesSub").textContent = "Notes come with new scans. This quiz was scanned before notes existed.";
-  $("hubQuizSub").textContent = r !== null && t ? `Readiness ${Math.round(r*100)}%. Each new quiz has different questions.` : "Quick taps that find your weak spots, with an explanation after every answer.";
+  const hst = stateOf(ctx.key || (t && topicKey(t)));
+  $("hubQuizSub").textContent = hst.status !== "new" ? `${hst.label}. ${MentoEngine.explainTopic(ctx.key ? ctx.u : (t ? t.name : "this"), hst)}` : "Quick questions that find your weak spots, with an explanation after every answer.";
   $("hubQuiz").textContent = r !== null && t ? (sampler ? "New quiz" : "Retake quiz") : "Start quiz";
   $("hubNew").hidden = true;
   $("hubDone").hidden = !ctx.key; $("hubWriteCard").hidden = !(ctx.key && sampler);
@@ -2033,7 +2195,7 @@ function computePlan(tests = upcomingTests(), prefs = S.planPrefs || { mins:"30"
   const today = dayKey(), M = Number(prefs.mins) || 30;
   const fullType = prefs.mode === "quiz" ? "quiz" : prefs.mode === "notes" ? "notes" : "study";
   const doneBefore = id => S.planDone[id] && S.planDone[id] < today;
-  const rank = key => { const t = S.gen[key], r = t ? readiness(t.id) : null; return (S.done[key] ? 0.6 : 0) + (r === null ? 0.3 : r); };
+  const rank = key => { const r = stateOf(key).current; return (S.done[key] ? 0.6 : 0) + (r === null ? 0.3 : r); };
   const T = tests.map(t => {
     const du = daysUntil(t.date), deadline = du >= 2 ? du - 2 : 0;
     const items = t.lessons.slice().sort((a, b) => rank(a.key) - rank(b.key)).map(l => ({ test:t, key:l.key, u:l.u, unit:l.unit, type:fullType }))
@@ -2119,7 +2281,7 @@ function planQuiz(ctx, len) {
   writeQuiz(ctx, { focus: (S.qopt.focus || []).slice(), diff: S.prof.diff, len: S.prof.length, note: "" });
 }
 const planCtx = (test, l) => ({ key:l.key, sj:test.sj, g:test.g, u:l.u, unit:l.unit || "", region:test.region || "CA", basic:isBasic(test.sj, test.g) });
-function weakestOf(test) { let best = null, bestR = 9; test.lessons.forEach(l => { const t = S.gen[l.key], r = t ? readiness(t.id) : null, v = r === null ? 1.5 : r; if (v < bestR) { bestR = v; best = l; } }); return best; }
+function weakestOf(test) { let best = null, bestR = 9; test.lessons.forEach(l => { const r = stateOf(l.key).current, v = r === null ? 1.5 : r; if (v < bestR) { bestR = v; best = l; } }); return best; }
 function runTask(t) {
   if (t.type === "notes" || t.type === "study") return openNotes(planCtx(t.test, t));
   if (t.type === "quiz") return planQuiz(planCtx(t.test, t), null);
@@ -2131,9 +2293,9 @@ function dueChip(du) { const cls = du <= 2 ? "hot" : du <= 6 ? "soon" : ""; retu
 function renderTests() {
   const ups = upcomingTests();
   $("testList").innerHTML = ups.length ? ups.map(t => `<button class="trow" data-id="${esc(t.id)}"><span class="tdot" style="background:${testColor(t)}"></span>
-      <span class="tt"><b>${esc(testName(t))}</b><span>${esc(niceDay(t.date))} · ${t.lessons.length} lesson${t.lessons.length === 1 ? "" : "s"}</span></span>${dueChip(daysUntil(t.date))}</button>`).join("")
+      <span class="tt"><b>${esc(testName(t))}</b><span>${esc(niceDay(t.date))} · ${esc(testReadiness(t).label)}</span></span>${dueChip(daysUntil(t.date))}</button>`).join("")
     : `<p class="muted small">No tests yet. Add one and you'll get a day-by-day plan that fits your schedule.</p>`;
-  $("testList").querySelectorAll(".trow").forEach(b => b.onclick = () => startTestSetup(b.dataset.id));
+  $("testList").querySelectorAll(".trow").forEach(b => b.onclick = () => openTest(b.dataset.id));
 }
 function renderPlanCard() {
   renderTests();
@@ -2779,7 +2941,7 @@ Use one skill per group of related lessons (2-4 skills), named after those lesso
 ` + quizRules(Math.min(24, Math.max(12, test.lessons.length * 2 + 6)));
   try {
     const out = await sampler.json(prompt, { signal: genCtl.signal, cache: false });
-    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(","), practice: true });
+    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(","), practice: true, testId: test.id });
     S.ptests[test.id] = t; save(); runPractice(t);
   } catch (e) {
     if (e && e.code === "cancelled") return;
@@ -2947,6 +3109,8 @@ Student's answer: """${WR.answer.slice(0, 3000)}"""
 Reply with only JSON: {"score":"3/4","pct":75,${c.region === "US" ? "" : `"level":"Level 3 (Ontario achievement chart)",`}"summary":"one encouraging sentence on the overall answer","good":["specific strength"],"missing":["specific thing to add or fix to earn more marks"],"model":"a concise full-mark answer"}
 Be specific to what they wrote. 1-3 items in each list. Use the methods and terms taught in class (${R.std}).
 ${profileText()}`, { cache: false });
+    const wpct = Math.max(0, Math.min(100, Number(out.pct) || 0));
+    if (c.key) { MentoEngine.addEvents(S.mastery, c.key, { name: c.u, subject: `${c.sj} · Gr ${c.g}` }, [{ at: Date.now(), sid: Date.now(), s: "Written response", d: 2, ok: wpct >= 60, w: wpct / 100, ty: "written", src: "written" }]); save(); }
     WR.fb = { score: String(out.score || ""), pct: Number(out.pct) || 0, level: out.level ? String(out.level) : "", summary: String(out.summary || ""), good: arr(out.good).map(String), missing: arr(out.missing).map(String), model: String(out.model || "") };
   } catch (e) { WR.busy = ""; renderWrite(); const el = $("wErr"); el.textContent = ERR[e.code] || "Something went wrong while marking. Try again."; el.hidden = false; return; }
   WR.busy = ""; renderWrite();
