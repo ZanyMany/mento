@@ -1,0 +1,114 @@
+// End-to-end smoke test: loads index.html from disk in headless Chromium and walks the
+// main flows that work without AI generation (onboarding, tabs, built-in offline quiz,
+// test creation and plan). Fails on any page error.
+// Run: node tests/e2e/smoke.mjs [screenshotDir]
+import { createRequire } from "module";
+import path from "path";
+import { fileURLToPath } from "url";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const url = "file://" + path.join(root, "index.html");
+const shots = process.argv[2] || "";
+const fails = [];
+const check = (cond, msg) => { if (!cond) fails.push(msg); else console.log("  ok  " + msg); };
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errs = [];
+page.on("pageerror", e => errs.push("pageerror: " + e.message));
+page.on("console", m => { if (m.type() === "error" && !/fonts\.googleapis|ERR_|net::/.test(m.text())) errs.push("console: " + m.text()); });
+const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + ".png"), fullPage: true }); };
+
+await page.goto(url);
+await page.waitForTimeout(500);
+await shot("01-first-open");
+
+// ---- onboarding: pick the first option of every step ----
+check(await page.isVisible("#onboard"), "onboarding shows on first open");
+await page.click("#obStart");
+for (let i = 0; i < 15; i++) {
+  if (!(await page.isVisible("#obBody"))) break;
+  const opt = await page.$("#obOpts button");
+  if (opt) await opt.click();
+  await page.waitForTimeout(80);
+  if (await page.isVisible("#obNext")) await page.click("#obNext");
+  await page.waitForTimeout(80);
+}
+await shot("02-onboard-done");
+const doneBtn = await page.$("#obDone button.btn");
+if (doneBtn) await doneBtn.click();
+await page.waitForTimeout(200);
+check(await page.isVisible("#tabs"), "app opens after onboarding");
+await shot("03-today");
+
+// ---- every tab renders ----
+for (const tab of ["lessons", "scan", "you", "today"]) {
+  await page.click(`.tabs button[data-tab=${tab}]`);
+  await page.waitForTimeout(150);
+  check(await page.isVisible("#v-" + tab), `tab ${tab} renders`);
+  await shot("tab-" + tab);
+}
+
+// ---- built-in quiz (no AI): Math 9 > Linear relations > Equation of a line ----
+const offline = await page.evaluate(() => {
+  const t = topicById("math"); if (!t) return false;
+  startDiag("math"); return true;
+});
+check(offline, "built-in Math topic exists");
+for (let i = 0; i < 20; i++) {
+  if (!(await page.isVisible("#quiz"))) break;
+  const choice = await page.$("#qOpts .opt:not([disabled]), #qOpts input, #qOpts textarea");
+  if (!choice) break;
+  const tag = await choice.evaluate(e => e.tagName);
+  if (tag === "BUTTON") await choice.click();
+  else { await choice.fill("4"); const sub = await page.$("#qSubmit"); if (sub) await sub.click(); }
+  await page.waitForTimeout(60);
+  if (await page.isVisible("#fbNext")) await page.click("#fbNext");
+  await page.waitForTimeout(60);
+}
+check(await page.isVisible("#results"), "quiz finishes and shows results");
+await shot("05-results");
+const mastery = await page.evaluate(() => typeof MentoEngine === "undefined" ? "skip" : Object.keys(S.mastery || {}).length);
+check(mastery === "skip" || mastery > 0, "answers recorded in the understanding model");
+
+// ---- add a test through the UI ----
+await page.evaluate(() => nav("today"));
+await page.click("#addTest");
+await page.waitForTimeout(150);
+const d = new Date(); d.setDate(d.getDate() + 6);
+const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+await page.fill("#tsDate", iso);
+await page.dispatchEvent("#tsDate", "change");
+await page.fill("#tsName", "Linear relations test");
+await page.waitForTimeout(100);
+const unitBox = await page.$("#tsLessons .ck");
+if (unitBox) await unitBox.click();
+await page.waitForTimeout(100);
+await shot("06-test-setup");
+await page.click("#tsGo");
+await page.waitForTimeout(150);
+await shot("07-test-step2");
+await page.click("#tsGo");
+await page.waitForTimeout(200);
+check(await page.evaluate(() => (S.tests || []).length) === 1, "test saved");
+await page.evaluate(() => nav("today"));
+await page.waitForTimeout(150);
+check(await page.isVisible("#tpCard"), "today's plan card shows");
+await shot("08-today-with-test");
+
+// ---- state survives reload ----
+await page.reload();
+await page.waitForTimeout(400);
+check(await page.evaluate(() => (S.tests || []).length) === 1, "data persists across reload");
+
+// ---- desktop width ----
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.evaluate(() => nav("today"));
+await shot("09-desktop");
+
+check(errs.length === 0, "no page errors" + (errs.length ? ":\n    " + errs.join("\n    ") : ""));
+await browser.close();
+if (fails.length) { console.log("\nFAILED:\n  " + fails.join("\n  ")); process.exit(1); }
+console.log("\nAll smoke checks passed.");
