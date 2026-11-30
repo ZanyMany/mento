@@ -99,6 +99,14 @@ await page.evaluate(k => startDiag("b:" + k), bk);
 check(await page.evaluate(() => Q.t.qs.map(q => q.q).join("|")) !== firstSet, "retaking a built-in lesson gives fresh questions");
 await page.evaluate(() => { Q = null; nav("today"); });
 
+// ---- progress page ----
+await page.evaluate(() => nav("today"));
+await page.click("#toProgress");
+check(await page.isVisible("#progress") && /This week/.test(await page.textContent("#progress")) && /By subject/.test(await page.textContent("#progress")), "progress page shows this week and subjects");
+check(/not your school marks/.test(await page.textContent("#progress")), "progress page says it isn't school marks");
+await shot("04b-progress");
+await page.evaluate(() => nav("today"));
+
 // ---- add a test through the UI ----
 await page.evaluate(() => nav("today"));
 await page.click("#addTest");

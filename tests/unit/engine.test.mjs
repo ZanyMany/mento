@@ -197,3 +197,27 @@ test("events are capped so storage can't grow forever", () => {
   assert.equal(store.k.ev.length, 120);
   assert.equal(store.k.name, "K");
 });
+
+test("progress: weekly counts, subjects and improving topics", () => {
+  const store = {
+    "Science|9|Chemistry|Atomic structure": { name: "Atomic structure", ev: [...session(20, "01010"), ...session(12, "01100"), ...session(4, "11110"), ...session(1, "11111")] },
+    "Math|9|Number|Percents": { name: "Percents", ev: [...session(2, "00100"), ...session(0, "01000")] },
+    "test:t1": { ev: session(0, "11111") }
+  };
+  const p = E.progress(store, NOW);
+  assert.equal(p.week.answers, 20);
+  assert.equal(p.prevWeek.answers, 5);
+  assert.deepEqual([...p.subjects.map(s => s.name)].sort(), ["Math", "Science"]);
+  assert.equal(p.improving[0].name, "Atomic structure");
+  assert.equal(p.attention[0].name, "Percents");
+  assert.equal(p.topics.length, 2, "practice-test records are not topics");
+});
+
+test("dueForReview: fading or neglected weak topics, not fresh ones", () => {
+  const store = {
+    old: { name: "Old", ev: [...session(40, "11111"), ...session(36, "11111")] },
+    weak: { name: "Weak", ev: session(3, "00100") },
+    fresh: { name: "Fresh", ev: [...session(5, "11111"), ...session(2, "11111"), ...session(0, "11111")] }
+  };
+  assert.deepEqual([...E.dueForReview(store, NOW).map(t => t.name)].sort(), ["Old", "Weak"]);
+});
