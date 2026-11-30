@@ -191,6 +191,10 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .mrow select { font: 600 16px var(--body); padding: 12px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); color: var(--ink); width: 100% }
 .mrow select.right, .mrow input.right { border-color: var(--good); background: var(--good-bg) } .mrow select.wrong, .mrow input.wrong { border-color: var(--bad); background: var(--bad-bg) }
 .explain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px } .explain .cb.on { background: var(--ink); color: var(--paper) }
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px }
+.ach { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; color: var(--muted) }
+.ach b { font-size: 14px } .ach span { font-size: 12px; line-height: 1.35 } .ach.got { border: 1px solid var(--edge); color: var(--ink); background: var(--paper) }
+.rwline p { margin: 0 }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -552,6 +556,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div class="field"><span>How you learn <span class="muted small" style="font-weight:400">(pick any)</span></span><div class="row" id="styleChips"></div></div>
       <div class="field"><span>Curriculum</span><div class="seg" data-p="region"></div></div>
       <div class="field"><span>Grade</span><div class="seg" data-p="grade"></div></div>
+      <button class="switchrow" id="gamify" role="switch" aria-checked="true"><span><b>XP and achievements</b><span class="muted small">Show levels and achievements for real learning. Turn off if you'd rather not see them.</span></span><span class="sw" aria-hidden="true"></span></button>
       <button class="switchrow" id="askConf" role="switch" aria-checked="true"><span><b>Ask how sure I am</b><span class="muted small">After each answer, tap Guessed, Unsure or Sure. Lucky guesses count less, and confident mistakes get flagged.</span></span><span class="sw" aria-hidden="true"></span></button>
       <button class="switchrow" id="otherGrades" role="switch" aria-checked="true"><span><b>Show other grades</b><span class="muted small">Include earlier grades' lessons for review</span></span><span class="sw" aria-hidden="true"></span></button>
       <div class="field"><span>Course level</span><div class="seg" data-p="level"></div></div>
@@ -564,6 +569,11 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <label class="field"><span>What do you struggle with?</span><textarea id="pFocus" maxlength="300" placeholder="e.g. word problems, remembering dates, balancing equations"></textarea></label>
       </div>
     </details>
+    <div class="card" id="rwCard" hidden><span class="label">Rewards</span>
+      <div class="row top"><h3 id="rwLevel"></h3><span class="label" id="rwXp"></span></div>
+      <div class="meter" aria-hidden="true"><i id="rwBar" style="width:0"></i></div>
+      <p class="muted small">XP comes only from correct answers you worked out yourself: no hints, not guesses, not rushed. Lessons reaching Solid earn a bonus.</p>
+      <div class="achs" id="rwAch"></div></div>
     <div class="card" id="fbCard"><span class="label">Feedback</span>
       <h3>Tell us what's working and what isn't</h3>
       <label class="field"><span class="sr">Your feedback</span><textarea id="fbText" maxlength="2000" placeholder="What helped? What was confusing? What's missing for your next test?"></textarea></label>
@@ -2423,7 +2433,49 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       .sort((a, b) => (a.st.retention || 0) - (b.st.retention || 0));
   }
 
-  root.MentoEngine = { progress, dueForReview, addEvents, topicState, explainTopic, readiness, recommend, sessions, evalExpr, parseNumber, numericMatch, textMatch,
+  // ---- Rewards (optional) ----------------------------------------------------------------
+  // XP is computed from the evidence log, never stored, so it can't be inflated. Only answers that
+  // show real learning earn it: correct, no hint, not marked as a guess, and not rushed (3+ s when
+  // timed). At most 20 answers per lesson per day count, so repetition can't farm XP.
+  const LEVEL_XP = n => 50 * n * (n + 1);          // XP needed to reach level n+1
+  const ACH = [
+    { id: "first10", name: "First steps", desc: "Answer 10 questions" },
+    { id: "solid1", name: "Solid ground", desc: "Get a lesson to Solid" },
+    { id: "solid5", name: "Five solid", desc: "Get 5 lessons to Solid" },
+    { id: "spaced", name: "Spaced out", desc: "Practise on 3 different days in one week" },
+    { id: "comeback", name: "Comeback", desc: "Raise a lesson's accuracy by 20 points across sessions" },
+    { id: "ptest", name: "Dress rehearsal", desc: "Finish a practice test" },
+    { id: "approach", name: "Getting ready", desc: "Bring a test to Approaching readiness" },
+    { id: "strong", name: "Strong preparation", desc: "Bring a test to Strong preparation" },
+    { id: "streak7", name: "Steady week", desc: "Study 7 days in a row" }
+  ];
+  function rewards(store, extra = {}, now = Date.now()) {
+    const all = Object.entries(store || {}).filter(([k]) => !/^test:/.test(k)).map(([key, rec]) => ({ key, ev: (rec.ev || []).filter(e => !e.void) }));
+    let xp = 0;
+    all.forEach(({ ev }) => {
+      const perDay = {};
+      ev.forEach(e => {
+        const day = dayStart(e.at); perDay[day] = (perDay[day] || 0) + 1;
+        if (perDay[day] > 20) return;
+        const c = credit(e), rushed = e.t != null && e.t < 3;
+        if (c > 0 && !e.h && e.c !== 0 && !rushed) xp += Math.round((5 + 5 * ((e.d || 2) - 1)) * c);
+      });
+    });
+    const states = all.map(t => topicState({ ev: t.ev }, now));
+    const solid = states.filter(st => st.status === "solid").length;
+    xp += 50 * solid;
+    const answers = all.reduce((a, t) => a + t.ev.length, 0);
+    const weekDays = new Set(all.flatMap(t => t.ev.filter(e => e.at >= now - 7 * DAY).map(e => dayStart(e.at)))).size;
+    const got = {
+      first10: answers >= 10, solid1: solid >= 1, solid5: solid >= 5, spaced: weekDays >= 3,
+      comeback: states.some(st => st.trend && st.trend.to - st.trend.from >= 0.2),
+      ptest: (extra.practiceRuns || 0) > 0, approach: (extra.bestBandStep || 0) >= 3, strong: (extra.bestBandStep || 0) >= 4, streak7: (extra.bestStreak || 0) >= 7
+    };
+    let level = 1; while (xp >= LEVEL_XP(level)) level++;
+    return { xp, level, from: LEVEL_XP(level - 1), to: LEVEL_XP(level), achievements: ACH.map(a => Object.assign({ got: !!got[a.id] }, a)) };
+  }
+
+  root.MentoEngine = { rewards, progress, dueForReview, addEvents, topicState, explainTopic, readiness, recommend, sessions, evalExpr, parseNumber, numericMatch, textMatch,
     normText, fingerprint, validateQuestion, gradeParts, longestAnswerBias, BANDS, MIN_ANSWERS };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
@@ -2970,6 +3022,7 @@ function renderMixResults(t, log) {
     <span class="label">${esc(t.subject)} · ${esc(t.name)}</span>
     <div class="big">${right}<span class="muted" style="font-size:.5em">/${n}</span></div>
     <h2>${right / Math.max(1, n) >= 0.8 ? "Strong result. Keep it fresh before the test." : right / Math.max(1, n) >= 0.6 ? "Getting there. Focus on the lessons below that slipped." : "This shows where to focus next."}</h2>
+    ${rewardsAfterHTML()}
     <div class="card"><span class="label">By lesson</span>${Object.entries(per).map(([k, v]) => { const st = stateOf(k);
       return `<div class="lrow"><span class="n">${esc(v.name)}</span><span class="acts"><span class="pill ${PILL[st.status]}">${esc(SHORT[st.status])}</span><b>${v.got}/${v.n}</b></span><p>${esc(MentoEngine.explainTopic(v.name, st))}</p></div>`; }).join("")}</div>
     ${missedHTML(t, log)}
@@ -3172,6 +3225,8 @@ function renderYou() {
   $("pInterests").value = S.prof.interests || ""; $("pFocus").value = S.prof.focus || "";
   $("otherGrades").setAttribute("aria-checked", String(showOther()));
   $("askConf").setAttribute("aria-checked", String(S.prof.askConf !== false));
+  $("gamify").setAttribute("aria-checked", String(S.prof.gamify !== false));
+  renderRewards();
   $("persSum").textContent = `${S.prof.region === "US" ? "US" : "Ontario"} · Grade ${S.prof.grade} · ${S.prof.level} · ${S.prof.diff} · ${S.prof.length} questions`;
   $("themeSeg").innerHTML = ["Auto","Light","Dark"].map(v => `<button class="${(S.theme||"Auto")===v?"on":""}" data-v="${v}">${v}</button>`).join("");
   $("themeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.theme = b.dataset.v; save(); applyTheme(); renderYou(); });
@@ -3185,6 +3240,7 @@ function renderYou() {
     if (l.includes(id)) { if (l.length > 1) l.splice(l.indexOf(id), 1); } else l.push(id); save(); renderYou(); toast("Saved"); });
 }
 $("retakeOb").onclick = () => startOnboard();
+$("gamify").onclick = () => { S.prof.gamify = S.prof.gamify === false; save(); renderYou(); };
 $("askConf").onclick = () => { S.prof.askConf = S.prof.askConf === false; save(); renderYou(); toast(S.prof.askConf === false ? "Won't ask how sure you are" : "Will ask how sure you are"); };
 $("otherGrades").onclick = () => { S.prof.otherGrades = !showOther(); save(); renderYou(); toast(showOther() ? "Showing earlier grades too" : `Showing Grade ${S.prof.grade} only`); };
 $("pInterests").onchange = e => { S.prof.interests = e.target.value.trim(); save(); toast("Saved"); };
@@ -3238,6 +3294,7 @@ function startDiag(tid, isReview = false) {
   refreshBank(t);
   const total = Math.min(Number(nextQuizLen || t.len || S.prof.length) || 8, t.qs.length); nextQuizLen = null;
   Q = { t, mode:"diag", isReview, used:new Set(), log:[], target:startTarget(t), total, sid: Date.now(), before: stateOf(topicKey(t)) };
+  rewardsBefore();
   flow("quiz"); nextQ();
 }
 function startLesson(tid, dayIdx) {
@@ -3253,7 +3310,7 @@ function startDrill(tid, dayIdx) {
   let pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill && !isFlagged(t.qs[i]));
   if (!pool.length) pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill);
   let order = []; while (order.length < DRILL_LEN) order = order.concat(shuffle(pool));
-  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() };
+  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() }; rewardsBefore();
   flow("quiz"); nextQ();
 }
 function pickDiag() {
@@ -3475,7 +3532,7 @@ function startMistakeReview(key, skill) {
   const order = shuffle(fresh.length >= 3 ? fresh : pool).slice(0, 5);
   if (!order.length) { nextQuizLen = 5; return startDiag(t.id); }
   if ($("qTimer")) $("qTimer").hidden = true;
-  Q = { t, mode: "mistakes", skill, order, log: [], total: order.length, sid: Date.now(), before: stateOf(key) };
+  Q = { t, mode: "mistakes", skill, order, log: [], total: order.length, sid: Date.now(), before: stateOf(key) }; rewardsBefore();
   flow("quiz"); nextQ();
 }
 function finishMistakes() {
@@ -3487,6 +3544,7 @@ function finishMistakes() {
     <span class="label">${esc(t.name)} · Mistake review</span>
     <div class="big">${right}<span class="muted" style="font-size:.5em">/${log.length}</span></div>
     <h2>${still ? `${esc(skill)} still needs work` : right >= log.length - 1 ? `Better on <span class="mark">${esc(skill || t.name)}</span>` : `Keep going on ${esc(skill || t.name)}`}</h2>
+    ${rewardsAfterHTML()}
     ${estimateCard(t, Q.before)}
     ${missedHTML(t, log)}
     <button class="btn" id="homeBtn">Back to today</button>`;
@@ -3506,6 +3564,7 @@ function finishDrill() {
     <h2>${st1 !== st0 && p.scores[skill] > old ? `${nm} moved up to <span class="mark">${statusWord[st1]}</span>` : right >= 4 ? `Nice work on ${nm}` : `${nm} still needs reps`}</h2>
     <div class="card"><div class="row top"><span class="label">Streak</span><span class="chip">${S.streak} day${S.streak===1?"":"s"}</span></div>
       <p class="muted small">${left ? `${left} day${left===1?"":"s"} left in your plan. Come back tomorrow to keep the streak going.` : "Plan finished."}</p></div>
+    ${rewardsAfterHTML()}
     ${missedHTML(t, log)}
     <button class="btn" id="homeBtn">Back to today</button>`;
   $("homeBtn").onclick = () => nav("today");
@@ -3541,6 +3600,7 @@ function renderResults(t, scores, log, before) {
     <div class="card"><div class="score">${ring(pct)}<div><span class="label">This quiz</span>
       <p style="font-weight:600">${right} of ${log.length} correct${before !== null ? ` · ${pct >= Math.round(before*100) ? "up" : "down"} from ${Math.round(before*100)}%` : ""}</p>
       <p class="muted small">Harder questions count for more.</p></div></div></div>
+    ${rewardsAfterHTML()}
     ${estimateCard(t, Q && Q.before)}
     <div class="card"><span class="label">Breakdown</span>
       ${keys.map(k => { const st = status(scores[k]); return `<div class="skill"><h3>${esc(t.skills[k].name)}</h3><span class="pill ${st}">${statusWord[st]}</span>
@@ -4197,6 +4257,33 @@ $("tsGo").onclick = () => {
 $("addTest").onclick = () => startTestSetup(null);
 $("tsPractice").onclick = () => { const t = S.tests.find(x => x.id === TS.id); if (t) startPracticeTest(t); };
 $("tpSettings").onclick = () => { startTestSetup(null); TS.step = 2; TS.settingsOnly = true; renderTestSetup(); };
+
+// ---------- Rewards (optional; computed from practice, never stored) ----------
+const gamifyOn = () => S.prof.gamify !== false;
+function myRewards() {
+  const best = Math.max(0, ...(S.tests || []).map(t => testReadiness(t).step));
+  S.bestStreak = Math.max(S.bestStreak || 0, S.streak || 0);
+  return MentoEngine.rewards(S.mastery, { practiceRuns: Object.values(S.practiceRuns || {}).reduce((a, r) => a + r.length, 0), bestBandStep: best, bestStreak: S.bestStreak });
+}
+function renderRewards() {
+  $("rwCard").hidden = !gamifyOn(); if (!gamifyOn()) return;
+  const r = myRewards();
+  $("rwLevel").textContent = `Level ${r.level}`;
+  $("rwXp").textContent = `${r.xp} XP · ${r.to - r.xp} to level ${r.level + 1}`;
+  $("rwBar").style.width = `${Math.max(3, (r.xp - r.from) / Math.max(1, r.to - r.from) * 100)}%`; $("rwBar").style.background = "var(--ink)";
+  $("rwAch").innerHTML = r.achievements.map(a => `<div class="ach${a.got ? " got" : ""}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span><span class="sr">${a.got ? "Earned" : "Not earned yet"}</span></div>`).join("");
+}
+// After a quiz: show XP gained and announce any newly earned achievement (once).
+let rwBefore = null;
+function rewardsBefore() { rwBefore = gamifyOn() ? myRewards() : null; }
+function rewardsAfterHTML() {
+  if (!gamifyOn() || !rwBefore) return "";
+  const r = myRewards(), gained = r.xp - rwBefore.xp, seen = new Set(S.achSeen || []);
+  const fresh = r.achievements.filter(a => a.got && !seen.has(a.id));
+  S.achSeen = r.achievements.filter(a => a.got).map(a => a.id); save();
+  const lvl = r.level > rwBefore.level ? ` You reached level ${r.level}!` : "";
+  return gained > 0 || fresh.length ? `<div class="card rwline"><p><b>+${gained} XP</b>${lvl}</p>${fresh.map(a => `<p class="small">Achievement earned: <b>${esc(a.name)}</b> (${esc(a.desc.toLowerCase())})</p>`).join("")}</div>` : "";
+}
 
 // ---------- Feedback (no server: an email draft or the clipboard) ----------
 // Only what the student types, plus optional counts. Never notes, answers, names or test names.

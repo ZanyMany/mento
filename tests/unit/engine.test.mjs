@@ -243,3 +243,27 @@ test("study time adds up from answer times", () => {
   const ev = session(0, "11111").map(e => Object.assign(e, { t: 60 }));
   assert.equal(E.progress({ k: { name: "K", ev } }, NOW).week.mins, 5);
 });
+
+test("rewards: only real learning earns XP", () => {
+  const good = { a: { ev: session(0, "11111").map(e => Object.assign(e, { t: 20 })) } };
+  const hinted = { a: { ev: session(0, "11111").map(e => Object.assign(e, { t: 20, h: true })) } };
+  const guessed = { a: { ev: session(0, "11111").map(e => Object.assign(e, { t: 20, c: 0 })) } };
+  const rushed = { a: { ev: session(0, "11111").map(e => Object.assign(e, { t: 1 })) } };
+  const wrong = { a: { ev: session(0, "00000").map(e => Object.assign(e, { t: 20 })) } };
+  assert.equal(E.rewards(good, {}, NOW).xp, 50);
+  [hinted, guessed, rushed, wrong].forEach(st => assert.equal(E.rewards(st, {}, NOW).xp, 0));
+});
+
+test("rewards: at most 20 answers per lesson per day count", () => {
+  const ev = []; for (let i = 0; i < 10; i++) ev.push(...session(0, "11111").map(e => Object.assign(e, { t: 20 })));
+  assert.equal(E.rewards({ a: { ev } }, {}, NOW).xp, 200 + 50);   // 20 counted answers x 10 XP, plus the bonus for reaching Solid
+});
+
+test("rewards: levels and achievements", () => {
+  const solid = rec(session(6, "11111"), session(3, "11111"), session(0, "11111"));
+  const r = E.rewards({ a: solid }, { practiceRuns: 1, bestBandStep: 3, bestStreak: 2 }, NOW);
+  const got = new Set([...r.achievements].filter(a => a.got).map(a => a.id));
+  ["first10", "solid1", "spaced", "ptest", "approach"].forEach(id => assert.ok(got.has(id), id));
+  ["solid5", "strong", "streak7"].forEach(id => assert.ok(!got.has(id), id));
+  assert.ok(r.level >= 2 && r.xp >= r.from && r.xp < r.to);
+});

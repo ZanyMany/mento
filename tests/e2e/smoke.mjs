@@ -220,6 +220,14 @@ await page.reload();
 await page.waitForTimeout(400);
 check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
 
+// ---- rewards: optional, and shown on results ----
+await page.evaluate(() => nav("you"));
+check(await page.isVisible("#rwCard") && /Level \d+/.test(await page.textContent("#rwLevel")), "rewards card shows a level");
+await page.evaluate(() => { $("persAcc").open = true; });
+await page.click("#gamify");
+check(await page.isHidden("#rwCard"), "XP and achievements can be turned off");
+await page.click("#gamify");
+
 // ---- feedback ----
 await page.evaluate(() => nav("you"));
 check(await page.isVisible("#fbCopy") && await page.isHidden("#fbSend"), "feedback offers copy when no email is configured");
