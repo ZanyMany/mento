@@ -1,0 +1,323 @@
+{
+ "checked": "2026-11-30",
+ "note": "Strand titles only, from the Ontario Ministry of Education. Used by tests/unit/curriculum.test.mjs.",
+ "courses": {
+  "CGC1W": {
+   "year": "2024",
+   "source": "Curriculum and Resources site, Key Changes",
+   "strands": [
+    "A. Geographic Inquiry and Skill Development",
+    "B. Physical Geography and Physical Processes in Canada",
+    "C. Managing Canada’s Resources and Industries",
+    "D. Changing Populations",
+    "E. Liveable Communities"
+   ]
+  },
+  "CHC2D": {
+   "year": "2026",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Historical Inquiry and Skill Development",
+    "B. Canada, 1914–1929",
+    "C. Canada, 1929–1945",
+    "D. Canada, 1945–1982",
+    "E. Canada, 1982 to the Present"
+   ]
+  },
+  "CHV2O": {
+   "year": "2022",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Political Inquiry and Skill Development",
+    "B. Civic Awareness",
+    "C. Civic Engagement, Service, and Action"
+   ]
+  },
+  "CHW3M": {
+   "year": "2015",
+   "source": "Ministry PDF on www.edu.gov.on.ca (2015cws11and12.pdf)",
+   "strands": [
+    "A. Historical Inquiry and Skill Development",
+    "B. Early Societies and Rising Civilizations",
+    "C. Flourishing Societies and Civilizations",
+    "D. Civilizations in Decline",
+    "E. The Legacy of Civilizations"
+   ]
+  },
+  "CHY4U": {
+   "year": "2015",
+   "source": "Ministry PDF on www.edu.gov.on.ca (2015cws11and12.pdf)",
+   "strands": [
+    "A. Historical Inquiry and Skill Development",
+    "B. The World, 1450–1650",
+    "C. The World, 1650–1789",
+    "D. The World, 1789–1900",
+    "E. The World since 1900"
+   ]
+  },
+  "ENG2D": {
+   "year": "2007",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Oral Communication",
+    "B. Reading and Literature Studies",
+    "C. Writing",
+    "D. Media Studies"
+   ]
+  },
+  "ENG3U": {
+   "year": "2007",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Oral Communication",
+    "B. Reading and Literature Studies",
+    "C. Writing",
+    "D. Media Studies"
+   ]
+  },
+  "ENG4U": {
+   "year": "2007",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Oral Communication",
+    "B. Reading and Literature Studies",
+    "C. Writing",
+    "D. Media Studies"
+   ]
+  },
+  "ENL1W": {
+   "year": "2023",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Literacy Connections and Applications",
+    "B. Foundations of Language",
+    "C. Comprehension: Understanding and Responding to Texts",
+    "D. Composition: Expressing Ideas and Creating Texts"
+   ]
+  },
+  "FSF1D": {
+   "year": "2014",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Listening",
+    "B. Speaking",
+    "C. Reading",
+    "D. Writing"
+   ]
+  },
+  "FSF2D": {
+   "year": "2014",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Listening",
+    "B. Speaking",
+    "C. Reading",
+    "D. Writing"
+   ]
+  },
+  "FSF3U": {
+   "year": "2014",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Listening",
+    "B. Speaking",
+    "C. Reading",
+    "D. Writing"
+   ]
+  },
+  "FSF4U": {
+   "year": "2014",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Listening",
+    "B. Speaking",
+    "C. Reading",
+    "D. Writing"
+   ]
+  },
+  "GLC2O": {
+   "year": "2024",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Developing the Skills, Strategies, and Habits Needed to Succeed",
+    "B. Exploring and Preparing for the World of Work",
+    "C. Planning and Financial Management to Help Meet Postsecondary Goals"
+   ]
+  },
+  "ICS3U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Programming Concepts and Skills",
+    "B. Software Development",
+    "C. Computer Environments and Systems",
+    "D. Topics in Computer Science"
+   ]
+  },
+  "ICS4U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Programming Concepts And Skills",
+    "B. Software Development",
+    "C. Designing Modular Programs",
+    "D. Topics In Computer Science"
+   ]
+  },
+  "MCR3U": {
+   "year": "2007",
+   "source": "Ministry PDF on www.edu.gov.on.ca (math1112currb.pdf)",
+   "strands": [
+    "A. Characteristics of Functions",
+    "B. Exponential Functions",
+    "C. Discrete Functions",
+    "D. Trigonometric Functions"
+   ]
+  },
+  "MCV4U": {
+   "year": "2007",
+   "source": "Ministry PDF on www.edu.gov.on.ca (math1112currb.pdf)",
+   "strands": [
+    "A. Rate of Change",
+    "B. Derivatives and Their Applications",
+    "C. Geometry and Algebra of Vectors"
+   ]
+  },
+  "MDM4U": {
+   "year": "2007",
+   "source": "Ministry PDF on www.edu.gov.on.ca (math1112currb.pdf)",
+   "strands": [
+    "A. Counting and Probability",
+    "B. Probability Distributions",
+    "C. Organization of Data for Analysis",
+    "D. Statistical Analysis",
+    "E. Culminating Data Management Investigation"
+   ]
+  },
+  "MHF4U": {
+   "year": "2007",
+   "source": "Ministry PDF on www.edu.gov.on.ca (math1112currb.pdf)",
+   "strands": [
+    "A. Exponential and Logarithmic Functions",
+    "B. Trigonometric Functions",
+    "C. Polynomial and Rational Functions",
+    "D. Characteristics of Functions"
+   ]
+  },
+  "MPM2D": {
+   "year": "2005",
+   "source": "Ministry PDF on www.edu.gov.on.ca (math910curr.pdf)",
+   "strands": [
+    "Quadratic Relations of the Form y = ax² + bx + c",
+    "Analytic Geometry",
+    "Trigonometry"
+   ]
+  },
+  "MTH1W": {
+   "year": "2021",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Mathematical Thinking and Making Connections",
+    "B. Number",
+    "C. Algebra",
+    "D. Data",
+    "E. Geometry and Measurement",
+    "F. Financial Literacy"
+   ]
+  },
+  "SBI3U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Diversity of Living Things",
+    "C. Evolution",
+    "D. Genetic Processes",
+    "E. Animals: Structure and Function",
+    "F. Plants: Anatomy, Growth, and Function"
+   ]
+  },
+  "SBI4U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Biochemistry",
+    "C. Metabolic Processes",
+    "D. Molecular Genetics",
+    "E. Homeostasis",
+    "F. Population Dynamics"
+   ]
+  },
+  "SCH3U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Matter, Chemical Trends, and Chemical Bonding",
+    "C. Chemical Reactions",
+    "D. Quantities in Chemical Reactions",
+    "E. Solutions and Solubility",
+    "F. Gases and Atmospheric Chemistry"
+   ]
+  },
+  "SCH4U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Organic Chemistry",
+    "C. Structure and Properties Of Matter",
+    "D. Energy Changes and Rates of Reaction",
+    "E. Chemical Systems and Equilibrium",
+    "F. Electrochemistry"
+   ]
+  },
+  "SNC1W": {
+   "year": "2022",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. STEM Skills, Careers, and Connections",
+    "B. Biology",
+    "C. Chemistry",
+    "D. Physics",
+    "E. Earth and Space Science"
+   ]
+  },
+  "SNC2D": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Biology: Tissues, Organs, and Systems of Living Things",
+    "C. Chemistry: Chemical Reactions",
+    "D. Earth and Space Science: Climate Change",
+    "E. Physics: Light and Geometric Optics"
+   ]
+  },
+  "SPH3U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Kinematics",
+    "C. Forces",
+    "D. Energy and Society",
+    "E. Waves and Sound",
+    "F. Electricity and Magnetism"
+   ]
+  },
+  "SPH4U": {
+   "year": "2008",
+   "source": "Curriculum and Resources site (dcp.edu.gov.on.ca)",
+   "strands": [
+    "A. Scientific Investigation Skills and Career Exploration",
+    "B. Dynamics",
+    "C. Energy and Momentum",
+    "D. Gravitational, Electric, and Magnetic Fields",
+    "E. The Wave Nature of Light",
+    "F. Revolutions in Modern Physics: Quantum Mechanics and Special Relativity"
+   ]
+  }
+ }
+}

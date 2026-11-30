@@ -1,0 +1,210 @@
+// End-to-end smoke test: loads index.html from disk in headless Chromium and walks the
+// main flows that work without AI generation (onboarding, tabs, built-in offline quiz,
+// test creation and plan). Fails on any page error.
+// Run: node tests/e2e/smoke.mjs [screenshotDir]
+import { createRequire } from "module";
+import path from "path";
+import { fileURLToPath } from "url";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
+const url = "file://" + path.join(root, "index.html");
+const shots = process.argv[2] || "";
+const fails = [];
+const check = (cond, msg) => { if (!cond) fails.push(msg); else console.log("  ok  " + msg); };
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+const errs = [];
+page.on("pageerror", e => errs.push("pageerror: " + e.message));
+page.on("console", m => { if (m.type() === "error" && !/fonts\.googleapis|ERR_|net::/.test(m.text())) errs.push("console: " + m.text()); });
+const shot = async n => { if (shots) await page.screenshot({ path: path.join(shots, n + ".png"), fullPage: true }); };
+
+await page.goto(url);
+await page.waitForTimeout(500);
+await shot("01-first-open");
+
+// ---- onboarding: pick the first option of every step ----
+check(await page.isVisible("#onboard"), "onboarding shows on first open");
+await page.click("#obStart");
+for (let i = 0; i < 15; i++) {
+  if (!(await page.isVisible("#obBody"))) break;
+  const opt = await page.$("#obOpts button");
+  if (opt) await opt.click();
+  await page.waitForTimeout(80);
+  if (await page.isVisible("#obNext")) await page.click("#obNext");
+  await page.waitForTimeout(80);
+}
+await shot("02-onboard-done");
+const doneBtn = await page.$("#obGo");
+if (doneBtn) await doneBtn.click();
+await page.waitForTimeout(200);
+check(await page.isVisible("#tabs"), "app opens after onboarding");
+await shot("03-today");
+
+// ---- onboarding can be cut short after the required steps ----
+const skipOk = await page.evaluate(() => { startOnboard(); OBS.i = 3; renderOb(); const vis = !$("obRest").hidden; $("obRest").click(); return vis && !$("obDone").hidden; });
+check(skipOk, "optional onboarding questions can be skipped");
+await page.evaluate(() => nav("today"));
+
+// ---- every tab renders ----
+for (const tab of ["lessons", "scan", "you", "today"]) {
+  await page.click(`.tabs button[data-tab=${tab}]`);
+  await page.waitForTimeout(150);
+  check(await page.isVisible("#v-" + tab), `tab ${tab} renders`);
+  await shot("tab-" + tab);
+}
+
+// ---- built-in quiz (no AI): Math 9 > Linear relations > Equation of a line ----
+const offline = await page.evaluate(() => {
+  const t = topicById("math"); if (!t) return false;
+  startDiag("math"); return true;
+});
+check(offline, "built-in Math topic exists");
+for (let i = 0; i < 20; i++) {
+  if (!(await page.isVisible("#quiz"))) break;
+  const choice = await page.$("#qOpts .opt:not([disabled]), #qOpts input, #qOpts textarea");
+  if (!choice) break;
+  const tag = await choice.evaluate(e => e.tagName);
+  if (tag === "BUTTON") await choice.click();
+  else { await choice.fill("4"); const sub = await page.$("#qSubmit"); if (sub) await sub.click(); }
+  await page.waitForTimeout(60);
+  if (await page.isVisible("#fbNext")) await page.click("#fbNext");
+  await page.waitForTimeout(60);
+}
+check(await page.isVisible("#results"), "quiz finishes and shows results");
+await shot("05-results");
+const mastery = await page.evaluate(() => typeof MentoEngine === "undefined" ? "skip" : Object.keys(S.mastery || {}).length);
+check(mastery === "skip" || mastery > 0, "answers recorded in the understanding model");
+
+// ---- built-in (no-AI) lesson: hub, key ideas, quiz with typed answers, fresh questions ----
+const bk = "Math|10|Trigonometry|Sine law";
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, bk);
+check(!(await page.isDisabled("#hubQuiz")) && !(await page.isDisabled("#hubNotes")), "built-in lesson offers a quiz and notes without AI");
+await page.click("#hubNotes");
+check(await page.isVisible("#notes") && /Finding a side/.test(await page.textContent("#notes")), "built-in key-ideas notes render");
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, bk);
+await page.click("#hubQuiz");
+const firstSet = await page.evaluate(() => Q.t.qs.map(q => q.q).join("|"));
+for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
+  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
+  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
+  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  if (!/Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle"))) fails.push("built-in answer marked wrong: " + q.q);
+  await page.click("#fbNext");
+}
+check(await page.isVisible("#results"), "built-in quiz completes");
+await page.evaluate(k => startDiag("b:" + k), bk);
+check(await page.evaluate(() => Q.t.qs.map(q => q.q).join("|")) !== firstSet, "retaking a built-in lesson gives fresh questions");
+await page.evaluate(() => { Q = null; nav("today"); });
+
+// ---- revised-course notice ----
+const note = await page.evaluate(() => { S.prof.grade = "10"; S.ui.s = "History"; S.ui.g = "10"; S.ui.subs = []; nav("lessons"); return !$("courseNote").hidden && $("courseNote").textContent; });
+check(/revised this course for the 2026–27/.test(note || ""), "revised CHC2D shows a notice in Lessons");
+const noNote = await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; nav("lessons"); const h = $("courseNote").hidden; S.prof.grade = "9"; save(); return h; });
+check(noNote, "other courses show no notice");
+
+// ---- progress page ----
+await page.evaluate(() => nav("today"));
+await page.click("#toProgress");
+check(await page.isVisible("#progress") && /This week/.test(await page.textContent("#progress")) && /By subject/.test(await page.textContent("#progress")), "progress page shows this week and subjects");
+check(/not your school marks/.test(await page.textContent("#progress")), "progress page says it isn't school marks");
+await shot("04b-progress");
+await page.evaluate(() => nav("today"));
+
+// ---- add a test through the UI ----
+await page.evaluate(() => nav("today"));
+await page.click("#addTest");
+await page.waitForTimeout(150);
+const d = new Date(); d.setDate(d.getDate() + 6);
+const iso = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+await page.fill("#tsDate", iso);
+await page.dispatchEvent("#tsDate", "change");
+await page.fill("#tsName", "Linear relations test");
+await page.waitForTimeout(100);
+const unitBox = await page.$("#tsLessons .ck");
+if (unitBox) await unitBox.click();
+await page.waitForTimeout(100);
+await shot("06-test-setup");
+await page.click("#tsGo");
+await page.waitForTimeout(150);
+await shot("07-test-step2");
+await page.click("#tsGo");
+await page.waitForTimeout(200);
+check(await page.evaluate(() => (S.tests || []).length) === 1, "test saved");
+await page.evaluate(() => nav("today"));
+await page.waitForTimeout(150);
+check(await page.isVisible("#tpCard"), "today's plan card shows");
+await shot("08-today-with-test");
+
+// ---- test detail: preparation estimate with reasons ----
+await page.click("#testList .trow");
+await page.waitForTimeout(150);
+check(await page.isVisible("#tdetail"), "test detail opens from the Today list");
+check(/Needs preparation|Developing understanding|Approaching readiness|Strong preparation/.test(await page.textContent("#tdetail")), "test shows a preparation band");
+check(/not a prediction of your mark/.test(await page.textContent("#tdetail")), "readiness carries its disclaimer");
+await shot("08b-test-detail");
+const [ics] = await Promise.all([page.waitForEvent("download"), page.click("#tdCal")]);
+const icsText = (await import("fs")).readFileSync(await ics.path(), "utf8");
+check(/^BEGIN:VCALENDAR\r\n/.test(icsText) && /END:VCALENDAR\r\n$/.test(icsText) && icsText.includes("DTSTART;VALUE=DATE:" + iso.replace(/-/g, "")), "calendar file has the test date");
+check((icsText.match(/BEGIN:VEVENT/g) || []).length >= 2 && icsText.includes("TRIGGER:PT16H"), "calendar file has study days with reminders");
+check(icsText.split("\r\n").every(l => l.length <= 75), "calendar lines are folded");
+
+// ---- built-in lesson evidence counts toward a test containing that lesson ----
+const linked = await page.evaluate(() => {
+  const k = "Math|9|Linear relations|Equation of a line (y = mx + b)";
+  S.tests.push({ id: "t2", name: "Lines quiz", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: S.tests[0].date, lessons: [{ key: k, u: "Equation of a line (y = mx + b)", unit: "Linear relations" }] });
+  save(); return testReadiness(S.tests[1]).answers;
+});
+check(linked > 0, "built-in quiz answers count toward the matching test lesson");
+await page.evaluate(() => nav("today"));
+check(await page.isVisible("#nextCard"), "What to study next card shows");
+await page.click("#nextList .go");
+await page.waitForTimeout(150);
+check(await page.isVisible("#quiz"), "a recommendation starts practice");
+await page.evaluate(() => nav("today"));
+
+// ---- state survives reload ----
+await page.reload();
+await page.waitForTimeout(400);
+check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
+
+// ---- feedback ----
+await page.evaluate(() => nav("you"));
+check(await page.isVisible("#fbCopy") && await page.isHidden("#fbSend"), "feedback offers copy when no email is configured");
+const fbText = await page.evaluate(() => { $("fbText").value = "Loved the test plan"; window.MENTO_FEEDBACK_EMAIL = "team@example.com"; renderFeedback(); return feedbackText(); });
+check(await page.isVisible("#fbSend"), "feedback offers email once an address is configured");
+check(/Loved the test plan/.test(fbText) && /App info: Grade/.test(fbText) && !/Linear relations test/.test(fbText), "feedback includes the message and counts, not test names");
+await page.evaluate(() => { window.MENTO_FEEDBACK_EMAIL = ""; $("fbText").value = ""; });
+
+// ---- backup round trip ----
+await page.evaluate(() => nav("you"));
+const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#exportBtn")]);
+const backupPath = await dl.path();
+const before = await page.evaluate(() => JSON.stringify(S.tests));
+await page.evaluate(() => { S.tests = []; save(); });
+await page.setInputFiles("#importIn", backupPath);
+await page.waitForTimeout(200);
+await page.click("#importBtn");
+await page.waitForTimeout(200);
+check(await page.evaluate(() => JSON.stringify(S.tests)) === before, "backup downloads and restores");
+
+// ---- an old (v1) save upgrades without losing progress ----
+const migrated = await page.evaluate(() => {
+  const old = { onboarded: true, streak: 3, plans: { math: { scores: { slope: 0.5, eq: 1, int: 0 }, days: [], created: "2026-11-20T10:00:00Z" } }, prof: { grade: "9" } };
+  const o = migrateState(JSON.parse(JSON.stringify(old)));
+  const k = OFFLINE_KEY.math;
+  return o.v === SCHEMA && o.streak === 3 && Array.isArray(o.tests) && o.reviews && o.mastery[k] && o.mastery[k].ev.length === 9;
+});
+check(migrated, "v1 saves migrate and keep a starting estimate");
+
+// ---- desktop width ----
+await page.setViewportSize({ width: 1280, height: 900 });
+await page.evaluate(() => nav("today"));
+await shot("09-desktop");
+
+check(errs.length === 0, "no page errors" + (errs.length ? ":\n    " + errs.join("\n    ") : ""));
+await browser.close();
+if (fails.length) { console.log("\nFAILED:\n  " + fails.join("\n  ")); process.exit(1); }
+console.log("\nAll smoke checks passed.");
