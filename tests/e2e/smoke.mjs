@@ -78,6 +78,27 @@ await shot("05-results");
 const mastery = await page.evaluate(() => typeof MentoEngine === "undefined" ? "skip" : Object.keys(S.mastery || {}).length);
 check(mastery === "skip" || mastery > 0, "answers recorded in the understanding model");
 
+// ---- built-in (no-AI) lesson: hub, key ideas, quiz with typed answers, fresh questions ----
+const bk = "Math|10|Trigonometry|Sine law";
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, bk);
+check(!(await page.isDisabled("#hubQuiz")) && !(await page.isDisabled("#hubNotes")), "built-in lesson offers a quiz and notes without AI");
+await page.click("#hubNotes");
+check(await page.isVisible("#notes") && /Finding a side/.test(await page.textContent("#notes")), "built-in key-ideas notes render");
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, bk);
+await page.click("#hubQuiz");
+const firstSet = await page.evaluate(() => Q.t.qs.map(q => q.q).join("|"));
+for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
+  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
+  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
+  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  if (!/Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle"))) fails.push("built-in answer marked wrong: " + q.q);
+  await page.click("#fbNext");
+}
+check(await page.isVisible("#results"), "built-in quiz completes");
+await page.evaluate(k => startDiag("b:" + k), bk);
+check(await page.evaluate(() => Q.t.qs.map(q => q.q).join("|")) !== firstSet, "retaking a built-in lesson gives fresh questions");
+await page.evaluate(() => { Q = null; nav("today"); });
+
 // ---- add a test through the UI ----
 await page.evaluate(() => nav("today"));
 await page.click("#addTest");
