@@ -250,6 +250,9 @@ details.acc > summary:focus-visible { outline: 3px solid var(--hi); outline-offs
 details.acc .accb { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px }
 #units.nested { display: flex; flex-direction: column; gap: 10px }
 details.unitgrp { border: 1px solid var(--line); border-radius: 14px; background: var(--paper) }
+/* The unit checkbox sits beside the expandable header, not inside it, so screen readers can reach both. */
+.ugwrap { position: relative } .ugwrap > .ck { position: absolute; left: 14px; top: 18px; z-index: 1 }
+.ugwrap details.unitgrp > summary { padding-left: 52px }
 details.unitgrp > summary { padding: 14px }
 details.unitgrp .lsn { padding: 0 14px 6px; border-top: 1px solid var(--line) }
 .ob-opts .opt { display: flex; align-items: center; gap: 12px }
@@ -596,7 +599,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   <section id="quiz" class="view" hidden>
     <div class="qtop"><button class="x" id="quitBtn" aria-label="Quit quiz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="bar"><i id="qBar" style="width:0"></i></div><span class="label" id="qCount"></span></div>
     <div class="row top"><span class="label" id="qTimer" hidden></span></div>
-    <div class="row top"><span class="label" id="qMeta"></span><span class="lvl" id="qLvl" aria-label="Difficulty"></span></div>
+    <div class="row top"><span class="label" id="qMeta"></span><span class="lvl" id="qLvl" role="img" aria-label="Difficulty"></span></div>
     <div class="q" id="qText"></div>
     <div class="opts" id="qOpts"></div>
     <div class="hintrow" id="qHintRow" hidden><button class="linkbtn" id="qHint">Show a hint</button><p class="hinttext" id="qHintText" hidden></p></div>
@@ -3192,11 +3195,11 @@ function renderCatalog() {
   };
   const unitState = un => { const ks = un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)), n = ks.filter(k => S.done[k]).length; return n === 0 ? "" : n === ks.length ? "on" : "part"; };
   $("units").innerHTML = nested ? units.map((un, i) => { const stt = unitState(un), nd = un.lessons.filter(l => S.done[lessonKey(S.ui.s, S.ui.g, l, un.unit)]).length;
-    return `<details class="acc unitgrp"${(S.ui.open || {})[S.ui.s + S.ui.g] === i ? " open" : ""} data-i="${i}">
-      <summary><button class="ck ${stt}" data-unit-i="${i}" aria-pressed="${stt === "on"}" aria-label="Mark all of ${esc(un.unit)} complete"></button>
-        <span class="ut"><h3>${esc(un.unit)}</h3><span class="muted small">${esc(un.strand)} · ${nd}/${un.lessons.length} done</span></span>
+    return `<div class="ugwrap"><button class="ck ${stt}" data-unit-i="${i}" aria-pressed="${stt === "on"}" aria-label="Mark all of ${esc(un.unit)} complete"></button>
+      <details class="acc unitgrp"${(S.ui.open || {})[S.ui.s + S.ui.g] === i ? " open" : ""} data-i="${i}">
+      <summary><span class="ut"><h3>${esc(un.unit)}</h3><span class="muted small">${esc(un.strand)} · ${nd}/${un.lessons.length} done</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}</div></details>`; }).join("")
+      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}</div></details></div>`; }).join("")
     : units.map(u => row(u)).join("");
   $("units").querySelectorAll(".ck[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.done[k] ? delete S.done[k] : S.done[k] = true; save(); renderCatalog(); });
   $("units").querySelectorAll(".ck[data-unit-i]").forEach(b => b.onclick = e => {
@@ -3338,7 +3341,7 @@ function nextQ() {
   $("qMeta").textContent = Q.mode === "diag" ? (Q.t.mixed ? q.ln : `${Q.t.name}`) : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
   $("qCount").textContent = `${n+1}/${Q.total}`;
   $("qBar").style.width = `${n / Q.total * 100}%`;
-  $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join("");
+  $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join(""); $("qLvl").setAttribute("aria-label", `Difficulty ${q.d} of 3`);
   $("qText").textContent = ty === "tf" ? `True or false: ${q.q}` : q.q;
   const opts = $("qOpts");
   opts.classList.toggle("single", ty === "num" || ty === "fill" || ty === "match" || ty === "multi");

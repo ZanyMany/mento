@@ -6,11 +6,12 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.mjs",
-    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/generated.mjs && node tests/e2e/offline.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/generated.mjs && node tests/e2e/offline.mjs && node tests/e2e/a11y.mjs",
     "build": "node tools/build.mjs"
   },
   "devDependencies": {
-    "playwright": "1.63.0"
+    "playwright": "1.63.0",
+    "axe-core": "4.10.2"
   },
   "engines": {
     "node": ">=20"
