@@ -4,7 +4,7 @@ A study and test-prep app for Ontario high-school students. Mento helps you see 
 
 ## Running it
 
-Mento is one static file, `index.html`, with no build step.
+Mento runs from one static file, `index.html`. Nothing needs building to run it; `npm run build` is only for editing the built-in questions (below).
 
 - **Locally:** open `index.html` in a browser, or serve the folder (`python3 -m http.server`).
 - **Hosting:** any static host works (GitHub Pages, Netlify, Cloudflare Pages). Upload `index.html`, `sw.js`, `server-sampler.js`, `manifest.webmanifest` and the icons. After the first visit the app works offline.
