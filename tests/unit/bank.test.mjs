@@ -50,8 +50,17 @@ for (const key of B.keys()) {
         const where = `${key} seed ${seed}: ${q.q}`;
         assert.ok(skillIds.includes(q.k), where + " bad skill");
         assert.ok([1, 2, 3].includes(q.d), where + " bad difficulty");
-        assert.ok(["mc", "tf", "num", "fill"].includes(q.ty), where + " bad type");
-        const text = [q.q, q.a, q.why, ...(q.w || [])].join(" ").replace(/slopes? (of a vertical line )?is undefined|undefined slope/g, "");
+        assert.ok(["mc", "tf", "num", "fill", "match", "multi"].includes(q.ty), where + " bad type");
+        if (q.ty === "match") {
+          assert.ok(q.pairs.every(p => p[0] && p[1] && !/undefined|\bNaN\b/.test(p.join(" "))), where + " bad pair");
+          assert.equal(E.gradeParts(q, q.pairs.map(p => p[1])).w, 1, where + " correct matching doesn't score 1");
+        }
+        if (q.ty === "multi") {
+          q.parts.forEach(pt => assert.ok(Number.isFinite(E.parseNumber(pt.a)), where + " part not numeric: " + pt.a));
+          assert.equal(E.gradeParts(q, q.parts.map(pt => pt.a)).w, 1, where + " correct parts don't score 1");
+          assert.equal(E.gradeParts(q, q.parts.map(() => "-99999")).w, 0, where + " wrong parts score above 0");
+        }
+        const text = [q.q, q.a, q.why, ...(q.w || []), ...(q.pairs || []).flat(), ...(q.parts || []).map(p => p.q + " " + p.a)].join(" ").replace(/slopes? (of a vertical line )?is undefined|undefined slope/g, "");
         assert.ok(!/undefined|Infinity|\[object|\bnull\b/.test(text), where + " has broken text: " + text);
         assert.ok(!/\bNaN\b/.test([q.q, q.a, q.why].join(" ")), where + " has NaN: " + text);   // (the formula NaN for sodium nitride may appear as a wrong option)
         assert.ok(q.why && q.why.length > 10, where + " needs an explanation");
@@ -94,4 +103,10 @@ test("spot checks of computed answers", () => {
   const q2 = find("Science|9|Chemistry|Atomic structure", /neutrons does it have\?$/);
   const [, Z, A] = /atomic number (\d+) and mass number (\d+)/.exec(q2.q);
   assert.equal(Number(q2.a), A - Z);
+});
+
+test("matching and multi-step questions appear in the bank", () => {
+  const types = new Set();
+  B.keys().forEach(k => { for (let seed = 1; seed <= 5; seed++) B.build(k, seed).qs.forEach(q => types.add(q.ty)); });
+  assert.ok(types.has("match") && types.has("multi"), [...types].join(","));
 });

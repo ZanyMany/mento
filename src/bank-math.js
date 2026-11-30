@@ -1,7 +1,7 @@
 // ---- Grade 9 & 10 mathematics (MTH1W, MPM2D) ----
 // Every calculation question is generated from a formula, so its answer is computed, not written.
 (function (B) {
-  const { K, mc, num, tf, bank, show, sup, p, frac, fracVal, poly, lin, paren, pt, round, MINUS, gcd } = B;
+  const { K, mc, num, tf, match, multi, bank, show, sup, p, frac, fracVal, poly, lin, paren, pt, round, MINUS, gcd } = B;
 
   // ---------------- Grade 9: Number ----------------
   B.add(K("Math", 9, "Number", "Rational numbers & operations"), {
@@ -193,6 +193,8 @@
 
   B.add(K("Math", 9, "Linear relations", "Equation of a line (y = mx + b)"), {
     a: { name: "Reading y = mx + b", tip: "In y = mx + b, m is the slope and b is the y-intercept (where the line crosses the y-axis).", g: [
+      T => { const ms = T.shuffle([-3, -2, -1, 1, 2, 3, 4]).slice(0, 3), bs = ms.map(() => T.nz(-6, 6));
+        return match("Match each line to its slope.", ms.map((m, i) => [`y = ${lin(m, bs[i])}`, `slope ${show(m)}`]), "In y = mx + b, the slope is the number multiplying x.", { d: 1 }); },
       T => { const m = T.nz(-6, 6), b = T.nz(-9, 9), ask = T.pick(["slope", "y-intercept"]);
         return num(`What is the ${ask} of y = ${lin(m, b)}?`, ask === "slope" ? m : b, `In y = mx + b, m = ${show(m)} is the slope and b = ${show(b)} is the y-intercept.`, { d: 1 }); },
       T => { const m = T.nz(-5, 5), b = T.int(-9, 9), x = T.nz(-5, 5);
@@ -271,6 +273,9 @@
   const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29]];
   B.add(K("Math", 9, "Geometry & measurement", "Pythagorean theorem"), {
     a: { name: "Finding the hypotenuse", tip: "c² = a² + b², where c is the hypotenuse (the side opposite the right angle). Square the legs, add, then square-root.", g: [
+      T => { const [a, b, c] = T.pick(TRIPLES), k = T.pick([1, 2]);
+        return multi(`A right-triangle garden has legs of ${a * k} m and ${b * k} m.`, [{ q: "a) How long is the hypotenuse?", a: c * k, unit: "m", check: `sqrt(${a * k}^2+${b * k}^2)` }, { q: "b) What is the perimeter of the garden?", a: (a + b + c) * k, unit: "m" }],
+          `a) c² = ${a * k}² + ${b * k}² = ${c * c * k * k}, so c = ${c * k} m. b) Perimeter = ${a * k} + ${b * k} + ${c * k} = ${(a + b + c) * k} m. Part b needs your answer from part a.`, { d: 3 }); },
       T => { const [a, b, c] = T.pick(TRIPLES), k = T.pick([1, 1, 2, 3]);
         return num(`A right triangle has legs ${a * k} cm and ${b * k} cm. How long is the hypotenuse?`, c * k, `c² = ${a * k}² + ${b * k}² = ${a * a * k * k} + ${b * b * k * k} = ${c * c * k * k}. c = √${c * c * k * k} = ${c * k} cm.`, { unit: "cm", check: `sqrt(${a * k}^2+${b * k}^2)`, d: 1 }); },
       T => { const a = T.int(2, 15), b = T.int(2, 15), r = round(Math.hypot(a, b), 1);
@@ -333,6 +338,9 @@
       T => { const P = T.int(5, 50) * 100, r = T.pick([2, 3, 4, 5, 6, 8]), t = T.int(1, 6), I = P * r / 100 * t;
         return num(`How much simple interest does $${P} earn at ${r}% per year for ${t} years, in dollars?`, I.toFixed(2), `I = Prt = ${P} × ${r / 100} × ${t} = $${I.toFixed(2)}.`, { tol: 0.011, d: 1 }); }] },
     b: { name: "Compound interest", tip: "A = P(1 + i)ⁿ: interest is added each period and then earns interest itself.", g: [
+      T => { const P = T.int(5, 30) * 100, r = T.pick([3, 4, 5, 6]), t = T.int(2, 6), A = P * Math.pow(1 + r / 100, t);
+        return multi(`$${P} is invested at ${r}% per year, compounded annually, for ${t} years.`, [{ q: "a) What is it worth at the end, in dollars?", a: A.toFixed(2), tol: 0.02, check: `${P}*(1+${r}/100)^${t}` }, { q: "b) How much interest did it earn, in dollars?", a: (A - P).toFixed(2), tol: 0.02, check: `${P}*(1+${r}/100)^${t}-${P}` }],
+          `a) A = ${P}(1 + ${r / 100})${sup(t)} ≈ $${A.toFixed(2)}. b) Interest = A − P = ${A.toFixed(2)} − ${P} ≈ $${(A - P).toFixed(2)}.`, { d: 3 }); },
       T => { const P = T.int(5, 50) * 100, r = T.pick([2, 3, 4, 5, 6, 8]), t = T.int(2, 10), A = P * Math.pow(1 + r / 100, t);
         return num(`$${P} is invested at ${r}% per year, compounded annually. What is it worth after ${t} years, in dollars?`, A.toFixed(2), `A = ${P}(1 + ${r / 100})${sup(t)} = ${P} × ${(1 + r / 100).toFixed(2)}${sup(t)} ≈ $${A.toFixed(2)}.`, { tol: 0.02, check: `${P}*(1+${r}/100)^${t}`, d: 3 }); },
       T => tf(`At the same rate, compound interest earns more than simple interest over ${T.int(2, 10)} years.`, true, "With compounding, earlier interest also earns interest, so the total grows faster after the first year.")] }
@@ -392,6 +400,9 @@
 
   B.add(K("Math", 10, "Linear systems", "Linear systems word problems"), {
     a: { name: "Setting up two equations", tip: "Define two variables, write one equation for each fact (a count and a value), then solve.", g: [
+      T => { const pa = T.int(8, 15), ps = T.int(3, pa - 2), a = T.int(20, 120), st = T.int(20, 120);
+        return multi(`A play sold ${a + st} tickets and collected $${pa * a + ps * st}. Adult tickets cost $${pa} and student tickets $${ps}.`, [{ q: "a) How many adult tickets were sold?", a }, { q: "b) How many student tickets were sold?", a: st }],
+          `Let a = adults, s = students. a + s = ${a + st} and ${pa}a + ${ps}s = ${pa * a + ps * st}. Substituting s = ${a + st} − a gives ${pa - ps}a = ${(pa - ps) * a}, so a = ${a} and s = ${st}.`, { d: 3 }); },
       T => { const pa = T.int(8, 15), ps = T.int(3, pa - 2), a = T.int(20, 120), s = T.int(20, 120);
         return num(`A play sold ${a + s} tickets for $${pa * a + ps * s}. Adults paid $${pa} and students $${ps}. How many adult tickets were sold?`, a, `a + s = ${a + s} and ${pa}a + ${ps}s = ${pa * a + ps * s}. Substitute s = ${a + s} − a: ${pa}a + ${ps}(${a + s} − a) = ${pa * a + ps * s}, so ${pa - ps}a = ${(pa - ps) * a} and a = ${a}.`, { d: 3 }); },
       T => { const x = T.int(5, 40), y = T.int(1, x - 1);
@@ -501,6 +512,8 @@
   const vf = (a, h, k) => `y = ${a === 1 ? "" : a === -1 ? MINUS : show(a)}${paren("x", -h)}²${k ? ` ${k < 0 ? MINUS : "+"} ${Math.abs(k)}` : ""}`;
   B.add(K("Math", 10, "Quadratics", "Graphing quadratics & vertex form"), {
     a: { name: "Vertex & axis of symmetry", tip: "In y = a(x − h)² + k, the vertex is (h, k) and the axis of symmetry is x = h. Watch the sign: (x − 3) means h = 3.", g: [
+      T => { const hs = T.shuffle([-4, -3, -2, -1, 1, 2, 3, 4]).slice(0, 3), ks = hs.map(() => T.int(-6, 6)), as = hs.map(() => T.pick([1, -1, 2]));
+        return match("Match each parabola to its vertex.", hs.map((h, i) => [vf(as[i], h, ks[i]), pt(h, ks[i])]), "In y = a(x − h)² + k the vertex is (h, k). Watch the sign inside the brackets.", { d: 2 }); },
       T => { const a = T.pick([1, -1, 2, -2, 3]), h = T.nz(-6, 6), k = T.int(-8, 8); if (h === k || h === -k) return null;
         return mc(`What is the vertex of ${vf(a, h, k)}?`, pt(h, k), [pt(-h, k), pt(h, -k), pt(k, h)], `Vertex form y = a(x − h)² + k has vertex (h, k). Here ${paren("x", -h)} means h = ${show(h)}, so the vertex is ${pt(h, k)}.`); },
       T => { const a = T.pick([1, -1, 2, -3]), h = T.nz(-6, 6), k = T.int(-8, 8);
@@ -609,6 +622,9 @@
 
   B.add(K("Math", 10, "Trigonometry", "Trigonometry word problems"), {
     a: { name: "Angles of elevation", tip: "The angle of elevation is measured up from the horizontal. Sketch the right triangle and label opposite, adjacent and hypotenuse.", g: [
+      T => { const L = T.int(4, 12), th = T.int(55, 80), h = round(L * Math.sin(D(th)), 1), d = round(L * Math.cos(D(th)), 1);
+        return multi(`A ${L} m ladder leans against a wall at ${th}° to the ground.`, [{ q: "a) How high up the wall does it reach (one decimal)?", a: h.a, unit: "m", tol: h.tol, check: `${L}*sin(${th})` }, { q: "b) How far is its base from the wall (one decimal)?", a: d.a, unit: "m", tol: d.tol, check: `${L}*cos(${th})` }],
+          `a) Height = ${L} × sin ${th}° ≈ ${h.a} m (the opposite side). b) Distance = ${L} × cos ${th}° ≈ ${d.a} m (the adjacent side).`, { d: 3 }); },
       T => { const d = T.int(10, 60), th = T.int(15, 65), r = round(d * Math.tan(D(th)), 1);
         return num(`From ${d} m away, the angle of elevation to the top of a tree is ${th}°. How tall is the tree, to one decimal place?`, r.a, `tan ${th}° = height ÷ ${d}, so height = ${d} × tan ${th}° ≈ ${r.a} m.`, { unit: "m", tol: r.tol, check: `${d}*tan(${th})` }); },
       T => { const L = T.int(3, 12), th = T.int(55, 80), r = round(L * Math.sin(D(th)), 1);

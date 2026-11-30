@@ -7,6 +7,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+import { answerCurrent } from "./answer.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const url = "file://" + path.join(root, "index.html");
@@ -88,9 +89,7 @@ await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key:
 await page.click("#hubQuiz");
 const firstSet = await page.evaluate(() => Q.t.qs.map(q => q.q).join("|"));
 for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
-  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
-  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
-  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  const q = await answerCurrent(page, true);
   if (!/Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle"))) fails.push("built-in answer marked wrong: " + q.q);
   await page.click("#fbNext");
 }
@@ -161,9 +160,7 @@ await page.click("#tdPT");
 await page.waitForTimeout(100);
 check(await page.evaluate(() => Q && Q.t.mixed && Q.t.practice && Q.total === Q.t.qs.length && !Q.timer), "practice test assembled with the chosen length and no timer");
 const answerAll = async () => { for (let i = 0; i < 30 && await page.isVisible("#quiz"); i++) {
-  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
-  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
-  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  await answerCurrent(page, true);
   await page.click("#fbNext"); } };
 await answerAll();
 check(await page.isVisible("#results") && /By lesson/.test(await page.textContent("#results")), "practice test results break down by lesson");
@@ -171,8 +168,7 @@ check(await page.evaluate(() => (S.practiceRuns[S.tests[0].id] || []).length) ==
 await page.click("#mixBack");
 await page.click("#tdMix");
 await page.waitForTimeout(100);
-const q1 = await page.evaluate(() => Q.t.qs[Q.cur]);
-if (q1.ty === "num" || q1.ty === "fill") { await page.fill("#qIn", q1.a); await page.click("#qSubmit"); } else await page.click(`#qOpts .opt[data-v="${q1.a.replace(/"/g, '\\"')}"]`);
+await answerCurrent(page, true);
 check(await page.isVisible("#fbConf") && /Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle")), "mixed practice shows feedback and asks how sure you were");
 await page.click('#fbConf [data-c="2"]');
 const lastEv = await page.evaluate(() => Q.lastEv);

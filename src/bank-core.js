@@ -51,6 +51,10 @@
   const num = (q, a, why, more = {}) => Object.assign({ ty: "num", q, a: typeof a === "number" ? fmt(a, 6) : String(a), w: [], why, tol: 1e-6 }, more);
   const tf = (q, truth, why, more = {}) => Object.assign({ ty: "tf", q, a: truth ? "True" : "False", w: [truth ? "False" : "True"], why }, more);
   const fill = (q, a, alt, why, more = {}) => Object.assign({ ty: "fill", q, a, alt: alt || [], w: [], why }, more);
+  // match(): 3-6 [left, right] pairs. multi(): 2-4 numeric parts, each like num() ({ q, a, unit, tol, check }).
+  const match = (q, pairs, why, more = {}) => Object.assign({ ty: "match", q, pairs, a: pairs.map(x => `${x[0]} → ${x[1]}`).join("; "), w: [], why }, more);
+  const multi = (q, parts, why, more = {}) => Object.assign({ ty: "multi", q, parts: parts.map(x => Object.assign({ tol: 1e-6 }, x, { a: typeof x.a === "number" ? fmt(x.a, 6) : String(x.a) })),
+    a: parts.map(x => `${x.q.replace(/\?$/, "")}: ${typeof x.a === "number" ? fmt(x.a, 6) : x.a}${x.unit ? " " + x.unit : ""}`).join("; "), w: [], why }, more);
   const bank = items => T => Object.assign({}, T.pick(items));
 
   function add(key, skills) { BANK[key] = skills; }
@@ -68,5 +72,5 @@
     return { skills, qs };
   }
   root.MentoBank = { add, build, has: k => !!BANK[k], keys: () => Object.keys(BANK),
-    _b: { add, K, mc, num, tf, fill, bank, show, sup, sub, p, pt, frac, fracVal, poly, lin, paren, round, fmt, gcd, MINUS } };
+    _b: { add, K, mc, num, tf, fill, match, multi, bank, show, sup, sub, p, pt, frac, fracVal, poly, lin, paren, round, fmt, gcd, MINUS } };
 })(typeof window !== "undefined" ? window : globalThis);

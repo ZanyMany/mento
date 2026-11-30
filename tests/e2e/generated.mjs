@@ -7,6 +7,7 @@ import path from "path";
 import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+import { answerCurrent } from "./answer.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const fails = [];
@@ -29,7 +30,10 @@ const QUIZ = {
     { type: "mc", skill: "c", difficulty: 2, q: "Which set could be a right triangle's sides?", answer: "7, 24, 25", wrong: ["5, 6, 7", "2, 3, 4", "4, 5, 7"], why: "49 + 576 = 625." },
     { type: "fill", skill: "b", difficulty: 2, q: "To find a leg, you ___ the squares.", answer: "subtract", why: "a² = c² − b²." },
     { type: "num", skill: "b", difficulty: 3, q: "Hypotenuse 10, leg 7. Other leg, to one decimal?", answer: "7.1", check: "sqrt(100-49)", why: "√51 ≈ 7.1." },
-    { type: "mc", skill: "a", difficulty: 1, q: "Which formula finds the hypotenuse?", answer: "c² = a² + b²", wrong: ["c = a + b", "c² = a² − b²", "c = a × b"], why: "Pythagoras." }
+    { type: "mc", skill: "a", difficulty: 1, q: "Which formula finds the hypotenuse?", answer: "c² = a² + b²", wrong: ["c = a + b", "c² = a² − b²", "c = a × b"], why: "Pythagoras." },
+    { type: "match", skill: "c", difficulty: 2, q: "Match each side to its description.", pairs: [["Hypotenuse", "Opposite the right angle"], ["Leg", "Forms the right angle"], ["Right angle", "Measures 90°"]], why: "Definitions." },
+    { type: "multi", skill: "a", difficulty: 3, q: "A ramp rises 3 m over a horizontal 4 m.", parts: [{ q: "a) Ramp length?", answer: "5", unit: "m", check: "sqrt(3^2+4^2)" }, { q: "b) Rise plus length?", answer: "8", unit: "m", check: "3+5" }], why: "5 m, then 3 + 5 = 8." },
+    { type: "multi", skill: "a", difficulty: 3, q: "BROKEN: part b's check disagrees.", parts: [{ q: "a) ?", answer: "5", check: "sqrt(9+16)" }, { q: "b) ?", answer: "9", check: "3+5" }], why: "Should be dropped." }
   ]
 };
 
@@ -53,17 +57,20 @@ const ctx = { key: "Math|9|Geometry & measurement|Pythagorean theorem", sj: "Mat
 await page.evaluate(c => writeQuiz(c, { focus: [], diff: "Balanced", len: "12", note: "" }), ctx);
 await page.waitForTimeout(300);
 const topic = await page.evaluate(k => S.gen[k], ctx.key);
-check(topic && topic.qs.length === 11, `parsed 11 valid questions (got ${topic && topic.qs.length})`);
-check(topic && topic.dropped === 1, "question whose worked calculation disagrees with its answer was dropped");
+check(topic && topic.qs.length === 13, `parsed 13 valid questions (got ${topic && topic.qs.length})`);
+check(topic && topic.qs.some(q => q.ty === "match") && topic.qs.some(q => q.ty === "multi"), "AI matching and multi-step questions are accepted");
+check(topic && topic.dropped === 2, "questions whose worked calculation disagrees with their answer were dropped (including a multi-step part)");
 check(topic && topic.qs.filter(q => q.ty === "tf").every(q => ["True", "False"].includes(q.a)), "true/false answers normalised");
 check(await page.isVisible("#quiz"), "generated quiz starts");
 
 // Answer every question correctly, using a hint on the first one.
-let usedHint = false, sawTyped = false, sawTF = false, reported = false;
+let usedHint = false, sawTyped = false, sawTF = false, reported = false, sawMatch = false, sawMulti = false;
+await page.evaluate(() => { nextQuizLen = 13; });
 for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
   const q = await page.evaluate(() => Q.t.qs[Q.cur]);
   if (!usedHint && await page.isVisible("#qHint")) { await page.click("#qHint"); usedHint = await page.isVisible("#qHintText"); }
-  if (q.ty === "num" || q.ty === "fill") {
+  if (q.ty === "match" || q.ty === "multi") { await answerCurrent(page, true); if (q.ty === "match") sawMatch = true; else sawMulti = true; }
+  else if (q.ty === "num" || q.ty === "fill") {
     sawTyped = true;
     await page.fill("#qIn", q.ty === "num" ? `${q.a} ${q.unit || ""}`.trim() : q.a.toUpperCase());
     await page.click("#qSubmit");
@@ -83,9 +90,12 @@ for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
 check(usedHint, "hint can be shown before answering");
 check(sawTyped, "typed (numeric / fill-in) questions render and accept answers");
 check(sawTF, "true/false questions render");
+check(sawMatch && sawMulti, "matching and multi-step questions render and accept answers");
 check(await page.isVisible("#results"), "quiz reaches the results screen");
 const ev = await page.evaluate(k => S.mastery[k].ev, ctx.key);
 check(ev.some(e => e.h), "hinted answer recorded as hinted");
+const partial = await page.evaluate(() => { const q = { ty: "multi", parts: [{ a: "5" }, { a: "8" }] }; return MentoEngine.gradeParts(q, ["5", "7"]).w; });
+check(partial === 0.5, "multi-step answers get partial credit");
 check(ev.some(e => e.void), "reported question's answer no longer counts");
 check(await page.evaluate(() => Object.keys(S.flagged).length) === 1, "reported question is remembered");
 
@@ -98,8 +108,7 @@ for (let i = 0; i < 12 && await page.isVisible("#quiz"); i++) {
     check(await page.isVisible("#fbTrap") && (await page.textContent("#fbTrap")).includes(q.traps[0]), "wrong option shows its misconception");
     break;
   }
-  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", "zzz"); await page.click("#qSubmit"); }
-  else await page.click(`#qOpts .opt[data-v="${q.a}"]`);
+  await answerCurrent(page, q.ty !== "num" && q.ty !== "fill");
   await page.click("#fbNext");
 }
 check(await page.evaluate(() => Q.used && [...Q.used].every(i => !isFlagged(Q.t.qs[i]))), "reported question is not asked again");
@@ -112,9 +121,7 @@ await page.evaluate(k => {
 }, ctx.key);
 await page.waitForTimeout(100);
 check(await page.isHidden("#qHintRow"), "no hints during a practice test");
-const q0 = await page.evaluate(() => Q.t.qs[Q.cur]);
-if (q0.ty === "num" || q0.ty === "fill") { await page.fill("#qIn", "0"); await page.click("#qSubmit"); }
-else await page.click("#qOpts .opt");
+await answerCurrent(page, false);
 check((await page.textContent("#fbTitle")) === "Answer saved", "practice test doesn't reveal correctness");
 check(await page.evaluate(() => !document.querySelector("#qOpts .right, #qOpts .wrong, #qIn.right, #qIn.wrong")), "practice test doesn't colour answers");
 await page.evaluate(() => { clearInterval(timerInt); Q = null; nav("today"); });
