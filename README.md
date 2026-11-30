@@ -23,6 +23,10 @@ The endpoint isn't in this repo yet. It must keep the API key on the server, cap
 
 **Without AI, Mento still works for 92 Grade 9–10 math and science lessons** through its built-in question bank (`src/bank-*.js`). Calculation questions are generated from formulas with fresh numbers every quiz, so their answers are computed rather than written. Lessons without built-in content say they need AI instead of showing buttons that fail.
 
+### Feedback
+
+The You tab has a feedback box. Set `window.MENTO_FEEDBACK_EMAIL` near the top of `index.html` to the address that should receive it; that address will be public in the page source. When it's empty, students can only copy their feedback. Nothing is sent automatically. The message includes basic counts (grade, number of tests and answers) only if the student leaves that switch on.
+
 ### Editing the built-in questions
 
 Edit `src/bank-math.js` or `src/bank-science.js`, then run `npm run build` to copy them into `index.html`, then `npm test`. The tests check every lesson against 40 random seeds and fail if `index.html` is out of date.

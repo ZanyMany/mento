@@ -14,7 +14,9 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,-apple-system,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<script>window.MENTO_API = "";</script>
+<script>window.MENTO_API = "";
+// Where the "Send feedback" button sends email. Leave empty to offer "Copy feedback" only.
+window.MENTO_FEEDBACK_EMAIL = "";</script>
 <script src="server-sampler.js"></script>
 <title>mento.</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -204,6 +206,7 @@ ul.why li.bad::before { background: var(--bad) } ul.why li.warn::before { backgr
 .subrow { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line) }
 .subrow:first-of-type { border-top: 0 } .subrow b { font-weight: 700 } .subrow .pct { font: 700 13px/1 var(--mono) }
 .subrow .meter, .subrow p { grid-column: 1 / -1; margin: 0 } .subrow p { font-size: 13px; color: var(--muted); line-height: 1.4 }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap }
 .storewarn { position: sticky; top: 0; z-index: 50; background: var(--bad-bg); color: var(--bad); border-bottom: 1px solid var(--bad); padding: 10px 16px; font-size: 14px; line-height: 1.4 }
 /* personalize */
 .field { display: flex; flex-direction: column; gap: 8px }
@@ -553,6 +556,12 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <label class="field"><span>What do you struggle with?</span><textarea id="pFocus" maxlength="300" placeholder="e.g. word problems, remembering dates, balancing equations"></textarea></label>
       </div>
     </details>
+    <div class="card" id="fbCard"><span class="label">Feedback</span>
+      <h3>Tell us what's working and what isn't</h3>
+      <label class="field"><span class="sr">Your feedback</span><textarea id="fbText" maxlength="2000" placeholder="What helped? What was confusing? What's missing for your next test?"></textarea></label>
+      <button class="switchrow" id="fbInfo" role="switch" aria-checked="true"><span><b>Include basic app info</b><span class="muted small" id="fbInfoSub"></span></span><span class="sw" aria-hidden="true"></span></button>
+      <div class="pair"><button class="btn" id="fbSend">Send by email</button><button class="btn ghost" id="fbCopy">Copy feedback</button></div>
+      <p class="muted small" id="fbNote"></p></div>
     <div class="card"><span class="label">Your data</span>
       <p class="muted small">Everything you do in Mento is stored only in this browser on this device. Nothing is uploaded to an account. Download a backup now and then, especially before switching phones or clearing your browser.</p>
       <p class="muted small" id="storeUse"></p>
@@ -3944,6 +3953,36 @@ $("addTest").onclick = () => startTestSetup(null);
 $("tsPractice").onclick = () => { const t = S.tests.find(x => x.id === TS.id); if (t) startPracticeTest(t); };
 $("tpSettings").onclick = () => { startTestSetup(null); TS.step = 2; TS.settingsOnly = true; renderTestSetup(); };
 
+// ---------- Feedback (no server: an email draft or the clipboard) ----------
+// Only what the student types, plus optional counts. Never notes, answers, names or test names.
+let fbInfoOn = true;
+function feedbackInfo() {
+  const P = MentoEngine.progress(S.mastery);
+  return [`Grade ${S.prof.grade}${S.prof.region === "US" ? " (US)" : ""}`, `${(S.tests || []).length} test(s) added`, `${P.topics.length} lesson(s) practised`,
+    `${P.total.answers} answers in total`, `AI ${sampler ? "on" : "off"}`, `Screen ${window.innerWidth}×${window.innerHeight}`].join(" · ");
+}
+function feedbackText() {
+  const msg = ($("fbText").value || "").trim();
+  return msg + (fbInfoOn ? `\n\n---\nApp info: ${feedbackInfo()}` : "");
+}
+function renderFeedback() {
+  const to = (window.MENTO_FEEDBACK_EMAIL || "").trim();
+  $("fbInfo").setAttribute("aria-checked", String(fbInfoOn));
+  $("fbInfoSub").textContent = feedbackInfo();
+  $("fbSend").hidden = !to;
+  $("fbNote").textContent = to ? "Opens your email app with your message filled in. Nothing is sent until you press send." : "Copy your feedback and send it to whoever shared Mento with you.";
+}
+$("fbInfo").onclick = () => { fbInfoOn = !fbInfoOn; renderFeedback(); };
+$("fbSend").onclick = () => {
+  if (!($("fbText").value || "").trim()) { $("fbNote").textContent = "Write a few words first."; return; }
+  location.href = `mailto:${encodeURIComponent(window.MENTO_FEEDBACK_EMAIL.trim())}?subject=${encodeURIComponent("Mento feedback")}&body=${encodeURIComponent(feedbackText())}`;
+};
+$("fbCopy").onclick = async () => {
+  if (!($("fbText").value || "").trim()) { $("fbNote").textContent = "Write a few words first."; return; }
+  try { await navigator.clipboard.writeText(feedbackText()); toast("Feedback copied"); }
+  catch (e) { $("fbText").select(); $("fbNote").textContent = "Couldn't copy automatically. Select the text and copy it."; }
+};
+
 // ---------- Backup / restore ----------
 function storeBytes() { try { return (localStorage.getItem(KEY) || "").length * 2; } catch (e) { return 0; } }
 function renderDataCard() {
@@ -4875,7 +4914,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 $("soundSw").onclick = () => { S.prof.sound = !soundOn(); save(); renderYou(); if (soundOn()) pop(); };
 const _renderYouSfx = renderYou;
-renderYou = function () { _renderYouSfx(); $("soundSw").setAttribute("aria-checked", String(soundOn())); renderDataCard(); };
+renderYou = function () { _renderYouSfx(); $("soundSw").setAttribute("aria-checked", String(soundOn())); renderDataCard(); renderFeedback(); };
 
 if (!S.onboarded) startOnboard(); else home();
 

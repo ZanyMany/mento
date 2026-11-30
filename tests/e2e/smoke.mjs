@@ -170,6 +170,14 @@ await page.reload();
 await page.waitForTimeout(400);
 check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
 
+// ---- feedback ----
+await page.evaluate(() => nav("you"));
+check(await page.isVisible("#fbCopy") && await page.isHidden("#fbSend"), "feedback offers copy when no email is configured");
+const fbText = await page.evaluate(() => { $("fbText").value = "Loved the test plan"; window.MENTO_FEEDBACK_EMAIL = "team@example.com"; renderFeedback(); return feedbackText(); });
+check(await page.isVisible("#fbSend"), "feedback offers email once an address is configured");
+check(/Loved the test plan/.test(fbText) && /App info: Grade/.test(fbText) && !/Linear relations test/.test(fbText), "feedback includes the message and counts, not test names");
+await page.evaluate(() => { window.MENTO_FEEDBACK_EMAIL = ""; $("fbText").value = ""; });
+
 // ---- backup round trip ----
 await page.evaluate(() => nav("you"));
 const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#exportBtn")]);
