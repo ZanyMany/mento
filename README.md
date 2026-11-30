@@ -33,6 +33,8 @@ Edit `src/bank-math.js` or `src/bank-science.js`, then run `npm run build` to co
 
 ## Tests
 
+GitHub Actions runs everything below on every pull request and on pushes to `main` (`.github/workflows/test.yml`). It also fails if `index.html` is out of date with `src/`.
+
 ```
 npm test            # everything
 npm run test:unit   # the study engine (Node only, no dependencies)
