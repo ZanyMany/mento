@@ -245,6 +245,7 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .ach { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; color: var(--muted) }
 .ach b { font-size: 14px } .ach span { font-size: 12px; line-height: 1.35 } .ach.got { border: 1px solid var(--edge); color: var(--ink); background: var(--paper) }
 .rwline p { margin: 0 }
+.prose h3 { margin: 10px 0 0 } .prose p { margin: 0; line-height: 1.55 } .prose li.sub { margin-left: 18px }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -627,6 +628,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div class="meter" aria-hidden="true"><i id="rwBar" style="width:0"></i></div>
       <p class="muted small">XP comes only from correct answers you worked out yourself: no hints, not guesses, not rushed. Lessons reaching Solid earn a bonus.</p>
       <div class="achs" id="rwAch"></div></div>
+    <div class="card"><span class="label">Privacy</span>
+      <ul class="tips"><li>No account: Mento never asks for your name, email or school.</li><li>Your tests, notes and answers are stored only in this browser.</li><li>No ads, tracking or analytics.</li><li>AI features send only what that task needs. Built-in practice sends nothing.</li></ul>
+      <button class="btn ghost" id="privBtn">Read the privacy notice</button></div>
     <div class="card" id="fbCard"><span class="label">Feedback</span>
       <h3>Tell us what's working and what isn't</h3>
       <label class="field"><span class="sr">Your feedback</span><textarea id="fbText" maxlength="2000" placeholder="What helped? What was confusing? What's missing for your next test?"></textarea></label>
@@ -759,6 +763,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   <section id="cards" class="view" hidden></section>
   <section id="tdetail" class="view" hidden></section>
   <section id="progress" class="view" hidden></section>
+  <section id="privacy" class="view" hidden></section>
   <section id="write" class="view" hidden></section>
 
   <section id="qset" class="view" hidden>
@@ -2901,7 +2906,7 @@ const status = s => s >= .75 ? "solid" : s >= .4 ? "shaky" : "missing";
 const statusWord = { solid:"Got it", shaky:"Shaky", missing:"Not yet" };
 const statusColor = { solid:"var(--good)", shaky:"var(--warn)", missing:"var(--bad)" };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write","tdetail","progress"];
+const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write","tdetail","progress","privacy"];
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 1600); }
 
 // ---------- Navigation ----------
@@ -4337,6 +4342,21 @@ function rewardsAfterHTML() {
   const lvl = r.level > rwBefore.level ? ` You reached level ${r.level}!` : "";
   return gained > 0 || fresh.length ? `<div class="card rwline"><p><b>+${gained} XP</b>${lvl}</p>${fresh.map(a => `<p class="small">Achievement earned: <b>${esc(a.name)}</b> (${esc(a.desc.toLowerCase())})</p>`).join("")}</div>` : "";
 }
+
+// ---------- Privacy notice (generated from docs/PRIVACY.md; a test keeps them in sync) ----------
+const PRIVACY = [["p","Mento is a study app for high-school students. It's built to collect as little as possible."],["h","The short version"],["li","**No account.** Mento doesn't ask for your name, email, school or age."],["li","**Everything stays on your device.** Your tests, notes, answers and progress are saved in this browser only. They aren't uploaded to Mento."],["li","**No ads, no tracking, no analytics.** Mento doesn't use cookies or tracking tools, and it doesn't load fonts or scripts from other companies."],["li","**AI only when you use an AI feature.** Built-in practice never sends anything anywhere."],["h","What's stored on your device"],["p","Mento saves these in this browser's storage:"],["li","your study profile (grade, course level, and any preferences, interests or struggles you chose to enter);"],["li","your tests, study plans and practice answers;"],["li","notes and material you scanned or pasted, including small photo thumbnails."],["p","Anyone who uses this browser on this device can see them. They're removed if you clear the browser's site data or tap **Reset** in the You tab."],["h","What's sent when you use AI features"],["p","AI features include:"],["li","writing notes or quizzes for a lesson;"],["li","reading scanned material;"],["li","marking a written answer;"],["li","the \"explain it\" buttons."],["p","When you use one, Mento sends the AI what that task needs:"],["li","the lesson and course;"],["li","your grade, course level and study preferences (including interests or struggles you entered);"],["li","for scans, the photos or text you added;"],["li","for marking, your written answer."],["p","It never sends your name or contact details, because Mento doesn't have them."],["p","The AI model is Anthropic's Claude:"],["li","**Inside Claude:** requests go through your own Claude account and follow Anthropic's terms."],["li","**On a website:** requests go to the server that the site's owner set up, which passes them to Anthropic. If no server is set up, AI features are off."],["h","Things you choose to share"],["li","**Feedback** is only sent if you send the email yourself. The optional \"basic app info\" line contains counts (grade, number of tests, answers), not your notes or answers."],["li","**Backups and calendar files** are downloaded to your device. Where they go after that is up to you."],["h","Deleting your data"],["li","**You → Reset** erases everything Mento stored in this browser."],["li","Download a backup first if you might want it back."],["h","Students and parents"],["p","Mento is meant for high-school students. It doesn't knowingly collect personal information, and it has no accounts. If you're under 13, use Mento with a parent or guardian."],["h","Contact"],["p","Questions about this notice: use the feedback box in the You tab."],["p","Last updated: 2026-11-30."]];
+function renderPrivacy() {
+  const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  let html = "", list = "";
+  const flush = () => { if (list) { html += `<ul class="tips">${list}</ul>`; list = ""; } };
+  PRIVACY.forEach(([k, t]) => { if (k === "li" || k === "li2") list += `<li${k === "li2" ? ' class="sub"' : ""}>${md(t)}</li>`; else { flush(); html += k === "h" ? `<h3>${md(t)}</h3>` : `<p>${md(t)}</p>`; } });
+  flush();
+  $("privacy").innerHTML = `<div class="row"><button class="x" id="pvBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">Privacy</span></div>
+    <h1>Privacy notice</h1><div class="card prose">${html}</div>`;
+  $("pvBack").onclick = () => nav("you");
+  flow("privacy");
+}
+$("privBtn").onclick = renderPrivacy;
 
 // ---------- Feedback (no server: an email draft or the clipboard) ----------
 // Only what the student types, plus optional counts. Never notes, answers, names or test names.

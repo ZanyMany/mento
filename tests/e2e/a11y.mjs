@@ -20,7 +20,8 @@ const SCREENS = {
   progress: () => renderProgress(),
   "lesson hub": () => showHub({ key: "Math|9|Number|Percents", sj: "Math", g: "9", unit: "Number", u: "Percents", region: "CA" }),
   quiz: () => startDiag("b:Math|9|Number|Percents"),
-  onboarding: () => { startOnboard(); OBS.i = 1; renderOb(); }
+  onboarding: () => { startOnboard(); OBS.i = 1; renderOb(); },
+  privacy: () => renderPrivacy()
 };
 
 const browser = await chromium.launch();

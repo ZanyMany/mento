@@ -8,7 +8,7 @@ import fs from "fs";
 import path from "path";
 import vm from "vm";
 import { fileURLToPath } from "url";
-import { bundle } from "../../tools/build.mjs";
+import { bundle, inlinePrivacy } from "../../tools/build.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
@@ -109,4 +109,9 @@ test("matching and multi-step questions appear in the bank", () => {
   const types = new Set();
   B.keys().forEach(k => { for (let seed = 1; seed <= 5; seed++) B.build(k, seed).qs.forEach(q => types.add(q.ty)); });
   assert.ok(types.has("match") && types.has("multi"), [...types].join(","));
+});
+
+test("the in-app privacy notice matches docs/PRIVACY.md (run `npm run build` after editing it)", () => {
+  const md = fs.readFileSync(path.join(root, "docs/PRIVACY.md"), "utf8");
+  assert.equal(inlinePrivacy(html, md), html);
 });

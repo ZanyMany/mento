@@ -228,6 +228,14 @@ await page.click("#gamify");
 check(await page.isHidden("#rwCard"), "XP and achievements can be turned off");
 await page.click("#gamify");
 
+// ---- privacy notice ----
+await page.evaluate(() => nav("you"));
+await page.click("#privBtn");
+const priv = await page.textContent("#privacy");
+check(/stored only in this browser|saved in this browser only/i.test(priv) && /No ads, no tracking/.test(priv) && /Reset/.test(priv), "privacy notice opens and covers storage, tracking and deletion");
+check(!/site owner|update both together/i.test(priv), "owner-only notes stay out of the in-app notice");
+await page.click("#pvBack");
+
 // ---- feedback ----
 await page.evaluate(() => nav("you"));
 check(await page.isVisible("#fbCopy") && await page.isHidden("#fbSend"), "feedback offers copy when no email is configured");
