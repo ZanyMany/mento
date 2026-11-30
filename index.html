@@ -172,6 +172,16 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .next .rec { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line) }
 .next .rec:first-child { border-top: 0; padding-top: 4px }
 .next .rec b { font-weight: 700 } .next .rec p { grid-column: 1 / 2; margin: 0; font-size: 14px; color: var(--muted); line-height: 1.4 }
+.opts.single { grid-template-columns: minmax(0, 1fr) }
+.typed { display: flex; gap: 10px; align-items: stretch; width: 100%; min-width: 0 } .typed .btn { width: auto; flex: 0 0 auto; margin: 0 } .typed input { flex: 1 1 auto; width: 100%; min-width: 0; height: auto; box-sizing: border-box; font: 600 20px var(--body); padding: 14px; border-radius: 12px; border: 1px solid var(--edge); background: var(--card); color: var(--ink) }
+.typed .qunit { align-self: center; font-weight: 600; color: var(--muted) }
+.typed input.right { border-color: var(--good); background: var(--good-bg) } .typed input.wrong { border-color: var(--bad); background: var(--bad-bg) }
+.opt.picked { background: var(--ink); color: var(--paper); border-color: var(--ink) }
+.hintrow { display: flex; flex-direction: column; gap: 6px } .hinttext { margin: 0; padding: 12px 14px; border-left: 3px solid var(--warn); background: var(--warn-bg); border-radius: 0 10px 10px 0; line-height: 1.5 }
+.fb .trap { margin: 0; font-weight: 600; line-height: 1.45 }
+.fb.neutral { background: var(--card); border-color: var(--edge) } .fb.neutral h3 { color: var(--ink) }
+.fbtools { display: flex; flex-wrap: wrap; gap: 6px 16px } .fbtools .linkbtn { font-size: 13px; color: var(--muted) }
+.reportbox { display: flex; flex-direction: column; gap: 8px } .reportbox .row { flex-wrap: wrap; gap: 8px }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -556,10 +566,16 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     <div class="row top"><span class="label" id="qMeta"></span><span class="lvl" id="qLvl" aria-label="Difficulty"></span></div>
     <div class="q" id="qText"></div>
     <div class="opts" id="qOpts"></div>
+    <div class="hintrow" id="qHintRow" hidden><button class="linkbtn" id="qHint">Show a hint</button><p class="hinttext" id="qHintText" hidden></p></div>
     <div class="fb" id="fb" hidden aria-live="polite">
       <h3 id="fbTitle"></h3>
+      <p class="trap" id="fbTrap" hidden></p>
       <p class="how" id="fbHow"></p>
+      <p class="how" id="fbMore" hidden></p>
       <button class="btn" id="fbNext">Next</button>
+      <div class="fbtools"><button class="linkbtn" id="fbSimpler" hidden>Explain it more simply</button><button class="linkbtn" id="fbReport">Report a problem with this question</button></div>
+      <div class="reportbox" id="fbReportBox" hidden><span class="small">What's wrong with it?</span>
+        <div class="row"><button class="cb" data-why="wrong">The answer is wrong</button><button class="cb" data-why="unclear">It's unclear</button><button class="cb" data-why="offtopic">Not on my course</button></div></div>
     </div>
   </section>
 
@@ -1575,15 +1591,25 @@ function profileText(over = {}) {
 function quizRules(count, over = {}) {
   const ex = S.prof.explain === "Short" ? "1-2 sentences" : "2-4 short sentences that walk through the steps (for math and science, show the working, e.g. \"Subtract 3 from both sides: 2x = 8. Divide by 2: x = 4.\")";
   return `Reply with only JSON in this shape:
-{"subject":"Biology","topic":"Cell division","skills":[{"id":"a","name":"2-4 word skill name","tip":"A 2-3 sentence mini-lesson that teaches this skill."}],"questions":[{"skill":"a","difficulty":2,"q":"Short question?","answer":"Correct","wrong":["Wrong 1","Wrong 2","Wrong 3"],"why":"How to get the answer."}]}
+{"subject":"Biology","topic":"Cell division","skills":[{"id":"a","name":"2-4 word skill name","tip":"A 2-3 sentence mini-lesson that teaches this skill."}],"questions":[
+ {"type":"mc","skill":"a","difficulty":2,"q":"Short question?","answer":"Correct","wrong":["Wrong 1","Wrong 2","Wrong 3"],"traps":["why a student might pick Wrong 1","...Wrong 2","...Wrong 3"],"hint":"a nudge that does not give the answer away","why":"How to get the answer."},
+ {"type":"tf","skill":"b","difficulty":1,"q":"A statement that is clearly true or false.","answer":"False","hint":"...","why":"..."},
+ {"type":"num","skill":"c","difficulty":2,"q":"A calculation question?","answer":"8","unit":"cm","check":"14-6","hint":"...","why":"..."},
+ {"type":"fill","skill":"a","difficulty":2,"q":"Sentence with a ___ for one key word.","answer":"mitochondria","alt":["mitochondrion"],"hint":"...","why":"..."}]}
 
 Rules:
 - 3 skills (the main ideas), ids "a", "b", "c". Use 2 if the material is very short.
 - ${count} questions, spread evenly across the skills, difficulties spread across 1 (easy), 2, 3 (hard).
-- Each question is at most 16 words. The answer and each wrong option are 1-4 words, the same kind of thing, and plausible. Exactly one is correct.
+- Mix question types: mostly "mc"; about 1 in 5 "tf"; when the topic involves calculation, about 1 in 4 "num"; a few "fill" for key vocabulary. Test understanding and application, not just recalling definitions.
+- Each question is at most 25 words. For "mc", the answer and each wrong option are 1-6 words, the same kind of thing, similar in length, and plausible: each wrong option should be a real misconception. Exactly one is correct. Never make the correct option the longest or most detailed.
+- "traps" (mc only): for each wrong option in order, one short sentence naming the misconception behind it.
+- "tf": answer is exactly "True" or "False". Avoid trick wording and absolutes like "always/never" unless they are the point.
+- "num": answer is a plain number (no units in "answer"; put units in "unit"). "check" is an arithmetic expression using only numbers, + - * / ^ ( ) sqrt sin cos tan (degrees) log ln pi, that evaluates to the answer, e.g. "sqrt(3^2+4^2)". Round sensibly and say how in the question (e.g. "to one decimal place").
+- "fill": exactly one blank shown as ___, the answer is one or two words, and "alt" lists other accepted spellings or forms.
+- "hint" points the student toward the method without revealing the answer.
 - "why" explains how the correct answer is reached in ${ex}. Address a common mistake when useful. Never just restate the answer.
 - subject is the school subject; topic is 2-4 words.
-- Questions must be factually correct; double-check every answer and explanation.
+- Questions must be factually correct and unambiguous; double-check every answer, calculation and explanation.
 
 ${profileText(over)}`;
 }
@@ -1607,7 +1633,8 @@ function startLesson(tid, dayIdx) {
 }
 function startDrill(tid, dayIdx) {
   const t = topicById(tid), skill = S.plans[tid].days[dayIdx].skill;
-  const pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill);
+  let pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill && !isFlagged(t.qs[i]));
+  if (!pool.length) pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill);
   let order = []; while (order.length < DRILL_LEN) order = order.concat(shuffle(pool));
   Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() };
   flow("quiz"); nextQ();
@@ -1616,55 +1643,124 @@ function pickDiag() {
   const { t, used, log, target } = Q, asked = {};
   Object.keys(t.skills).forEach(k => asked[k] = 0);
   log.forEach(l => asked[t.qs[l.qi].k]++);
-  const free = t.qs.map((q,i) => i).filter(i => !used.has(i));
+  const free = t.qs.map((q,i) => i).filter(i => !used.has(i) && !isFlagged(t.qs[i]));
+  if (!free.length) return undefined;
   const min = Math.min(...free.map(i => asked[t.qs[i].k]));
   const cands = shuffle(free.filter(i => asked[t.qs[i].k] === min));
   cands.sort((a,b) => Math.abs(t.qs[a].d - target) - Math.abs(t.qs[b].d - target));
   return cands[0];
 }
+const isFlagged = q => !!(S.flagged || {})[MentoEngine.fingerprint(q)];
+const isSim = () => !!(Q && Q.t.practice);          // timed practice test: no hints, no answers until the end
 function nextQ() {
-  const n = Q.log.length;
+  let n = Q.log.length;
+  if (n < Q.total && Q.mode === "diag") { const qi = pickDiag(); if (qi === undefined) Q.total = n; else Q.next = qi; }
   if (n >= Q.total) return Q.mode === "diag" ? finishDiag() : Q.mode === "mistakes" ? finishMistakes() : finishDrill();
-  const qi = Q.mode === "diag" ? pickDiag() : Q.order[n];
+  const qi = Q.mode === "diag" ? Q.next : Q.order[n];
   if (Q.used) Q.used.add(qi);
-  Q.cur = qi;
-  const q = Q.t.qs[qi];
-  $("fb").hidden = true;
+  Q.cur = qi; Q.hinted = false;
+  const q = Q.t.qs[qi], ty = q.ty || "mc";
+  $("fb").hidden = true; $("fbTrap").hidden = true; $("fbMore").hidden = true; $("fbReportBox").hidden = true;
   $("qMeta").textContent = Q.mode === "diag" ? `${Q.t.name}` : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
   $("qCount").textContent = `${n+1}/${Q.total}`;
   $("qBar").style.width = `${n / Q.total * 100}%`;
   $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join("");
-  $("qText").textContent = q.q;
-  $("qOpts").innerHTML = shuffle([q.a, ...q.w]).map(o => `<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("");
-  $("qOpts").querySelectorAll(".opt").forEach(b => b.onclick = () => answer(b));
+  $("qText").textContent = ty === "tf" ? `True or false: ${q.q}` : q.q;
+  const opts = $("qOpts");
+  opts.classList.toggle("single", ty === "num" || ty === "fill");
+  if (ty === "num" || ty === "fill") {
+    opts.innerHTML = `<form class="typed" id="qForm"><input id="qIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" ${ty === "num" ? 'inputmode="decimal"' : ""} placeholder="${ty === "num" ? "Your answer" : "Type the missing word"}">${q.unit ? `<span class="qunit">${esc(q.unit)}</span>` : ""}<button class="btn" id="qSubmit" type="submit">Check</button></form>`;
+    $("qForm").onsubmit = e => { e.preventDefault(); const v = $("qIn").value.trim(); if (v) answer(null, v); };
+    setTimeout(() => $("qIn") && $("qIn").focus({ preventScroll: true }), 50);
+  } else {
+    const choices = ty === "tf" ? ["True", "False"] : shuffle([q.a, ...q.w]);
+    opts.innerHTML = choices.map(o => `<button class="opt" data-v="${esc(o)}">${esc(o)}</button>`).join("");
+    opts.querySelectorAll(".opt").forEach(b => b.onclick = () => answer(b, b.dataset.v));
+  }
+  const hint = q.hint || (Q.t.skills[q.k] && Q.t.skills[q.k].tip);
+  $("qHintRow").hidden = isSim() || !hint; $("qHintText").hidden = true; $("qHint").hidden = false;
   window.scrollTo(0,0);
 }
-function answer(btn) {
-  const q = Q.t.qs[Q.cur], ok = btn.dataset.v === q.a;
-  $("qOpts").querySelectorAll(".opt").forEach(b => { b.disabled = true;
+$("qHint").onclick = () => {
+  const q = Q.t.qs[Q.cur]; Q.hinted = true;
+  $("qHintText").textContent = q.hint || "Think about this idea: " + Q.t.skills[q.k].tip.split(/(?<=\.)\s/)[0];
+  $("qHintText").hidden = false; $("qHint").hidden = true;
+};
+function isCorrect(q, v) {
+  const ty = q.ty || "mc";
+  if (ty === "num") return MentoEngine.numericMatch(v, q.a, q.tol);
+  if (ty === "fill") return MentoEngine.textMatch(v, q.a, q.alt);
+  return v === q.a;
+}
+function answer(btn, value) {
+  if (!$("fb").hidden) return;
+  const q = Q.t.qs[Q.cur], ty = q.ty || "mc", ok = isCorrect(q, value), sim = isSim();
+  const shown = ty === "num" ? `${q.a}${q.unit ? " " + q.unit : ""}` : q.a;
+  if (ty === "num" || ty === "fill") { const inp = $("qIn"); inp.disabled = true; $("qSubmit").disabled = true; if (!sim) inp.classList.add(ok ? "right" : "wrong"); }
+  else $("qOpts").querySelectorAll(".opt").forEach(b => { b.disabled = true;
+    if (sim) { if (b === btn) b.classList.add("picked"); return; }
     if (b.dataset.v === q.a) b.classList.add("right"); else if (b !== btn) b.classList.add("dim"); });
-  if (!ok) btn.classList.add("wrong");
-  Q.log.push({ qi:Q.cur, ok, picked:btn.dataset.v });
-  recordAnswer(Q.t, q, ok);
+  if (!ok && btn && !sim) btn.classList.add("wrong");
+  Q.log.push({ qi:Q.cur, ok, picked:value, h:Q.hinted });
+  recordAnswer(Q.t, q, ok, { h: Q.hinted });
   S.stats.answered++; save();
   if (Q.mode === "diag") Q.target = Math.max(1, Math.min(3, Q.target + (ok ? 1 : -1)));
   $("qBar").style.width = `${Q.log.length / Q.total * 100}%`;
-  const praise = ["Correct!","Nice!","You got it!","Exactly!"][Math.floor(Math.random()*4)];
-  $("fb").className = "fb " + (ok ? "ok" : "no");
-  $("fbTitle").textContent = ok ? praise : `Not quite. It's ${q.a}`;
-  $("fbHow").textContent = q.why || Q.t.skills[q.k].tip;
-  $("fbNext").textContent = Q.log.length >= Q.total ? (Q.mode === "diag" ? "See my diagnosis" : "Finish drill") : "Next question";
+  $("qHintRow").hidden = true;
+  const last = Q.log.length >= Q.total;
+  $("fbNext").textContent = last ? (Q.mode === "diag" ? (sim ? "Finish and see results" : "See my diagnosis") : "Finish") : "Next question";
+  $("fbSimpler").hidden = true; $("fbReport").hidden = false;
+  if (sim) {
+    // Test simulation: record the answer, reveal nothing until the end.
+    $("fb").className = "fb neutral"; $("fbTitle").textContent = "Answer saved";
+    $("fbHow").textContent = "You'll see what you got right, with explanations, at the end."; $("fbReport").hidden = true;
+  } else {
+    const praise = ["Correct!","Nice!","You got it!","Exactly!"][Math.floor(Math.random()*4)];
+    $("fb").className = "fb " + (ok ? "ok" : "no");
+    $("fbTitle").textContent = ok ? (Q.hinted ? "Correct, with a hint" : praise) : `Not quite. The answer is ${shown}`;
+    const ti = ty === "mc" && !ok ? (q.w || []).indexOf(value) : -1, trap = ti >= 0 && q.traps ? q.traps[ti] : "";
+    $("fbTrap").textContent = trap ? `Why "${value}" is tempting: ${trap}` : ""; $("fbTrap").hidden = !trap;
+    $("fbHow").textContent = q.why || Q.t.skills[q.k].tip;
+    $("fbSimpler").hidden = !sampler || ok;
+  }
   $("fb").hidden = false;
   $("fb").scrollIntoView({ behavior:"smooth", block:"nearest" });
   $("fbNext").focus({ preventScroll:true });
 }
+// "Explain it more simply": one short AI follow-up, only after the student has answered.
+$("fbSimpler").onclick = async () => {
+  const q = Q.t.qs[Q.cur], picked = Q.log[Q.log.length - 1].picked, b = $("fbSimpler");
+  b.disabled = true; b.textContent = "Writing a simpler explanation…";
+  try {
+    const out = await sampler.json(`A high school student answered a practice question wrong and wants a simpler explanation.
+Question: ${q.q}
+Correct answer: ${q.a}${q.unit ? " " + q.unit : ""}
+Student's answer: ${picked}
+Explanation they already saw: ${q.why}
+Reply with only JSON: {"simple":"2-4 plain sentences: what they probably mixed up, the idea in everyday words, and one tiny example different from the question"}
+Do not introduce facts beyond the question's topic. ${REGION_TEXT[region()].conv}`, { modelTier: "quick", cache: false });
+    $("fbMore").textContent = String(out.simple || "").slice(0, 800); $("fbMore").hidden = !out.simple; b.hidden = true;
+  } catch (e) { b.textContent = "Couldn't get a simpler explanation. Tap to try again"; }
+  b.disabled = false;
+};
+// Reporting: the question is hidden from future quizzes and this answer stops counting.
+$("fbReport").onclick = () => { $("fbReportBox").hidden = false; $("fbReport").hidden = true; };
+$("fbReportBox").querySelectorAll("[data-why]").forEach(b => b.onclick = () => {
+  const q = Q.t.qs[Q.cur], fp = MentoEngine.fingerprint(q);
+  S.flagged = S.flagged || {};
+  S.flagged[fp] = { why: b.dataset.why, on: dayKey(), q: q.q.slice(0, 200), a: q.a.slice(0, 80), topic: Q.t.name };
+  const rec = S.mastery[topicKey(Q.t)];
+  if (rec) rec.ev.forEach(e => { if (e.fp === fp && e.sid === Q.sid) e.void = true; });
+  const l = Q.log[Q.log.length - 1]; if (l && l.qi === Q.cur) l.void = true;
+  save(); $("fbReportBox").hidden = true; toast("Thanks. That question won't be used again");
+});
 $("fbNext").onclick = nextQ;
 $("quitBtn").onclick = () => { Q = null; home(); };
 
 // ---------- Scoring & plan ----------
 function scoreLog(t, log) {
   const sum = {}, got = {}; Object.keys(t.skills).forEach(k => { sum[k] = 0; got[k] = 0; });
-  log.forEach(({qi, ok}) => { const q = t.qs[qi]; sum[q.k] += q.d; if (ok) got[q.k] += q.d; });
+  log.forEach(({qi, ok, void: v}) => { if (v) return; const q = t.qs[qi]; sum[q.k] += q.d; if (ok) got[q.k] += q.d; });
   const out = {}; Object.keys(t.skills).forEach(k => out[k] = sum[k] ? got[k] / sum[k] : 0);
   return out;
 }
@@ -1685,10 +1781,10 @@ function bumpStreak() {
   S.streak = S.last === dayKey(y) ? S.streak + 1 : 1; S.last = today;
 }
 function missedHTML(t, log) {
-  const missed = log.filter(l => !l.ok);
+  const missed = log.filter(l => !l.ok && !l.void);
   if (!missed.length) return "";
   return `<details class="card more"><summary>Review what you missed (${missed.length})</summary>${missed.map(l => { const q = t.qs[l.qi];
-    return `<div class="miss"><p style="font-weight:600">${esc(q.q)}</p><p class="small"><span class="y">${esc(l.picked)}</span> → <span class="a">${esc(q.a)}</span></p><p class="muted small">${esc(q.why || t.skills[q.k].tip)}</p></div>`; }).join("")}</details>`;
+    return `<div class="miss"><p style="font-weight:600">${esc(q.q)}</p><p class="small"><span class="y">${esc(l.picked)}</span> → <span class="a">${esc(q.a)}${q.unit ? " " + esc(q.unit) : ""}</span></p><p class="muted small">${esc(q.why || t.skills[q.k].tip)}</p></div>`; }).join("")}</details>`;
 }
 function finishDiag() {
   const { t, log, isReview } = Q, scores = scoreLog(t, log);
@@ -1825,14 +1921,26 @@ function toTopic(o, over) {
   const skills = {};
   o.skills.slice(0, 4).forEach((k, i) => { const id = clean(k.id) || "s" + i; skills[id] = { name: clean(k.name) || "Skill " + (i+1), tip: clean(k.tip, 700) }; });
   const qs = [];
+  let dropped = 0;
   o.questions.forEach(q => {
-    const k = clean(q.skill), a = clean(q.answer), text = clean(q.q);
-    const w = (Array.isArray(q.wrong) ? q.wrong.map(x => clean(x)).filter(Boolean) : []).filter(x => x.toLowerCase() !== a.toLowerCase()).slice(0, 3);
-    if (skills[k] && text && a && w.length >= 2) qs.push({ k, d: Math.max(1, Math.min(3, Number(q.difficulty) || 2)), q: text, a, w, why: clean(q.why, 900) });
+    const k = clean(q.skill), text = clean(q.q, 300), ty = ["mc","tf","num","fill"].includes(q.type) ? q.type : "mc";
+    let a = clean(q.answer);
+    if (ty === "tf") a = /^t/i.test(a) ? "True" : /^f/i.test(a) ? "False" : "";
+    const rawW = Array.isArray(q.wrong) ? q.wrong.map(x => clean(x)) : [], rawT = Array.isArray(q.traps) ? q.traps.map(x => clean(x, 240)) : [];
+    const pairs = rawW.map((x, i) => [x, rawT[i] || ""]).filter(([x]) => x && x.toLowerCase() !== a.toLowerCase()).slice(0, 3);
+    const out = { k, d: Math.max(1, Math.min(3, Number(q.difficulty) || 2)), q: text, a, ty, why: clean(q.why, 900), hint: clean(q.hint, 300) };
+    if (ty === "mc") { out.w = pairs.map(p => p[0]); out.traps = pairs.map(p => p[1]); }
+    else if (ty === "tf") out.w = [a === "True" ? "False" : "True"];
+    else out.w = [];
+    if (ty === "num") { out.unit = clean(q.unit, 20); if (q.check) out.check = clean(q.check, 200); }
+    if (ty === "fill") out.alt = (Array.isArray(q.alt) ? q.alt : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 5);
+    if (ty === "mc" && q.check) out.check = clean(q.check, 200);
+    const valid = skills[k] && text && a && (ty !== "mc" || out.w.length >= 2) && MentoEngine.validateQuestion(out).ok;
+    if (valid) qs.push(out); else dropped++;
   });
   Object.keys(skills).forEach(k => { if (!qs.some(q => q.k === k)) delete skills[k]; });
   if (qs.length < 8 || !Object.keys(skills).length) throw { code:"bad_shape" };
-  const t = { id: "n" + Date.now().toString(36), subject: clean(o.subject) || "My notes", name: clean(o.topic) || "Scanned notes", skills, qs };
+  const t = { id: "n" + Date.now().toString(36), subject: clean(o.subject) || "My notes", name: clean(o.topic) || "Scanned notes", skills, qs, dropped };
   return over ? Object.assign(t, over) : t;
 }
 const genCount = () => Math.max(12, (Number(S.prof.length) || 8) + 6);
