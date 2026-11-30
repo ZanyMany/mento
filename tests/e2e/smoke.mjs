@@ -37,11 +37,16 @@ for (let i = 0; i < 15; i++) {
   await page.waitForTimeout(80);
 }
 await shot("02-onboard-done");
-const doneBtn = await page.$("#obDone button.btn");
+const doneBtn = await page.$("#obGo");
 if (doneBtn) await doneBtn.click();
 await page.waitForTimeout(200);
 check(await page.isVisible("#tabs"), "app opens after onboarding");
 await shot("03-today");
+
+// ---- onboarding can be cut short after the required steps ----
+const skipOk = await page.evaluate(() => { startOnboard(); OBS.i = 3; renderOb(); const vis = !$("obRest").hidden; $("obRest").click(); return vis && !$("obDone").hidden; });
+check(skipOk, "optional onboarding questions can be skipped");
+await page.evaluate(() => nav("today"));
 
 // ---- every tab renders ----
 for (const tab of ["lessons", "scan", "you", "today"]) {
@@ -124,6 +129,27 @@ await page.evaluate(() => nav("today"));
 await page.reload();
 await page.waitForTimeout(400);
 check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
+
+// ---- backup round trip ----
+await page.evaluate(() => nav("you"));
+const [dl] = await Promise.all([page.waitForEvent("download"), page.click("#exportBtn")]);
+const backupPath = await dl.path();
+const before = await page.evaluate(() => JSON.stringify(S.tests));
+await page.evaluate(() => { S.tests = []; save(); });
+await page.setInputFiles("#importIn", backupPath);
+await page.waitForTimeout(200);
+await page.click("#importBtn");
+await page.waitForTimeout(200);
+check(await page.evaluate(() => JSON.stringify(S.tests)) === before, "backup downloads and restores");
+
+// ---- an old (v1) save upgrades without losing progress ----
+const migrated = await page.evaluate(() => {
+  const old = { onboarded: true, streak: 3, plans: { math: { scores: { slope: 0.5, eq: 1, int: 0 }, days: [], created: "2026-11-20T10:00:00Z" } }, prof: { grade: "9" } };
+  const o = migrateState(JSON.parse(JSON.stringify(old)));
+  const k = OFFLINE_KEY.math;
+  return o.v === SCHEMA && o.streak === 3 && Array.isArray(o.tests) && o.reviews && o.mastery[k] && o.mastery[k].ev.length === 9;
+});
+check(migrated, "v1 saves migrate and keep a starting estimate");
 
 // ---- desktop width ----
 await page.setViewportSize({ width: 1280, height: 900 });

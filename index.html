@@ -604,10 +604,10 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div class="intro-mid">
         <span class="label">Welcome</span>
         <p class="hero">Let's build your <span class="mark">study profile</span></p>
-        <p class="muted intro-lead">Ten quick questions about your courses and how you learn. Your notes, quizzes and explanations are shaped around your answers.</p>
+        <p class="muted intro-lead">Your grade and course level first, then a few optional questions about how you like to study. Your notes, quizzes and explanations are shaped around your answers.</p>
         <ul class="intro-facts">
-          <li><b>About a minute</b><span>Quick taps, no typing</span></li>
-          <li><b>Pick all that fit</b><span>Some questions take more than one answer</span></li>
+          <li><b>Under a minute</b><span>Quick taps, no typing, no personal details</span></li>
+          <li><b>Only three are needed</b><span>Skip the rest and start studying</span></li>
           <li><b>Change it anytime</b><span>Everything is editable in the You tab</span></li>
         </ul>
       </div>
@@ -622,6 +622,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div><h2 id="obQ"></h2><p class="muted" id="obSub" style="margin-top:6px"></p></div>
       <div id="obOpts"></div>
       <button class="btn" id="obNext" hidden>Continue</button>
+      <button class="linkbtn" id="obRest" hidden>Skip the rest for now</button>
     </div>
   </section>
 
@@ -1246,10 +1247,10 @@ const freshState = () => ({ v:SCHEMA, streak:0, last:null, testDate:"", plans:{}
   flagged:{},      // question fingerprint -> { why, on } : questions a student reported as wrong
   storage:{ warn:"" } });
 function migrateState(o) {
-  const base = freshState();
+  const base = freshState(), from = Number(o.v) || 1;
   ["prof","ui","stats","storage"].forEach(k => o[k] = Object.assign({}, base[k], o[k] || {}));
   Object.keys(base).forEach(k => { if (o[k] === undefined || o[k] === null && base[k] !== null) o[k] = base[k]; });
-  if (!o.v || o.v < 2) {
+  if (from < 2) {
     // v1 -> v2: understanding is now tracked per lesson in S.mastery. Seed it from the last
     // diagnosis of each topic so existing students keep a starting estimate.
     Object.entries(o.plans || {}).forEach(([id, p]) => {
@@ -2242,7 +2243,9 @@ function renderOb() {
   $("obNext").textContent = st.multi ? (list.length ? `Continue with ${list.length} selected` : (st.k === "interests" ? "Skip" : "Pick at least one")) : "Continue";
   $("obNext").disabled = st.multi && st.k === "styles" && !list.length;
   $("obBack").style.visibility = OBS.i > 0 ? "visible" : "hidden";
+  $("obRest").hidden = OBS.i < 3;
 }
+$("obRest").onclick = () => finishOb();
 function obNext() {
   if (OBS.i < OB.length - 1) { OBS.i++;
     if (OB[OBS.i].k === "level" && (OBS.a.region || "CA") === "CA" && levelsFor(OBS.a.grade).length === 1) { OBS.a.level = levelsFor(OBS.a.grade)[0]; OBS.i++; }
@@ -2267,6 +2270,7 @@ function finishOb() {
   S.ui.g = p.grade; S.onboarded = true; save();
   const tips = p.styles.map(id => styleById(id).tip).concat([TIPS.habit[p.habit], TIPS.struggle[p.struggle]]).filter(Boolean);
   if (/10 minutes/.test(p.span || "")) tips.push("Every drill takes under 5 minutes, which fits your focus.");
+  tips.push("Add your next test and Mento plans each day before it, then shows how prepared you are.");
   const ty = learnerType();
   $("obDone").innerHTML = `
     <span class="label">Your study profile</span>
@@ -2275,8 +2279,10 @@ function finishOb() {
     <p class="muted">Grade ${esc(p.grade)} · ${esc(p.level)} · aiming for ${p.goal === "Pass" ? "a pass" : "the " + esc(p.goal)}</p>
     <div class="card"><span class="label">How mento will work for you</span><ul class="tips">${tips.map(x => `<li>${esc(x)}</li>`).join("")}</ul></div>
     <p class="muted small">You can change any of this in the You tab.</p>
-    <button class="btn" id="obGo">Pick my first lesson</button>`;
+    <button class="btn" id="obTest">Add my next test</button>
+    <button class="btn ghost" id="obGo">Browse lessons first</button>`;
   $("obGo").onclick = () => nav("lessons");
+  $("obTest").onclick = () => { nav("today"); startTestSetup(null); };
   flow("obDone");
 }
 
