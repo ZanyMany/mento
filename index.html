@@ -169,6 +169,7 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .spin { width: 18px; height: 18px; border: 3px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: sp .8s linear infinite; flex: none }
 @keyframes sp { to { transform: rotate(360deg) } }
 .err { color: var(--bad); font-size: 14px }
+.storewarn { position: sticky; top: 0; z-index: 50; background: var(--bad-bg); color: var(--bad); border-bottom: 1px solid var(--bad); padding: 10px 16px; font-size: 14px; line-height: 1.4 }
 /* personalize */
 .field { display: flex; flex-direction: column; gap: 8px }
 .field > span { font-weight: 600; font-size: 15px }
@@ -510,8 +511,14 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <label class="field"><span>What do you struggle with?</span><textarea id="pFocus" maxlength="300" placeholder="e.g. word problems, remembering dates, balancing equations"></textarea></label>
       </div>
     </details>
-    <div class="card"><span class="label">Account</span>
-      <p class="muted small">Reset erases everything on this device: your profile, tests, plans, notes, quizzes and streak. This can't be undone.</p>
+    <div class="card"><span class="label">Your data</span>
+      <p class="muted small">Everything you do in Mento is stored only in this browser on this device. Nothing is uploaded to an account. Download a backup now and then, especially before switching phones or clearing your browser.</p>
+      <p class="muted small" id="storeUse"></p>
+      <div class="pair"><button class="btn soft" id="exportBtn">Download backup</button><button class="btn ghost" id="importBtn">Restore a backup</button></div>
+      <input type="file" id="importIn" accept="application/json,.json" hidden>
+      <p class="err" id="importErr" hidden></p></div>
+    <div class="card"><span class="label">Reset</span>
+      <p class="muted small">Reset erases everything on this device: your profile, tests, plans, notes, quizzes and streak. This can't be undone, so download a backup first if you might want it.</p>
       <button class="btn ghost danger" id="resetBtn">Reset account</button></div>
     <p class="muted small">Lessons you've already opened keep their questions. Tap <b>New questions</b> after a quiz to get a fresh set with these settings.</p>
   </section>
@@ -641,6 +648,303 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   <button data-tab="you"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>You</button>
 </div></nav>
 
+<script id="mento-engine">
+// ============================================================================================
+// MentoEngine: the personalised study model. Pure functions only (no DOM, no global state),
+// so it can be unit-tested in Node (tests/unit/engine.test.mjs extracts this script block).
+//
+// Evidence: every answered question becomes an event on the lesson (or topic) it belongs to:
+//   { at: ms timestamp, sid: session id, s: skill name, d: difficulty 1-3, ok: bool,
+//     ty: "mc"|"tf"|"num"|"fill"|"written", h: hint used, w: written score 0-1, src: where }
+// From those events we estimate understanding. These are estimates from practice, never a
+// measurement of what a student "knows" and never a prediction of a school mark.
+// ============================================================================================
+(function (root) {
+  const DAY = 864e5;
+  const MAX_EVENTS = 120;
+  // How much one answer tells us. A true/false guess is right half the time, so it counts for
+  // less; typed answers and written responses can't be guessed, so they count for more.
+  const TYPE_W = { tf: 0.55, mc: 0.85, match: 0.9, num: 1.1, fill: 1.05, written: 1.25 };
+  const DIFF_W = { 1: 0.8, 2: 1, 3: 1.25 };
+  const RECENCY = 0.92;            // each older answer counts 8% less than the next one
+  const PRIOR_RIGHT = 1, PRIOR_WRONG = 1.5;   // pessimistic prior: one right answer is not proof
+  const MIN_ANSWERS = 5;           // below this, say "too early to tell"
+
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+  const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / DAY);
+  const pct = x => Math.round(x * 100);
+  const credit = e => e.ty === "written" ? clamp(Number(e.w) || 0, 0, 1) : (e.ok ? (e.h ? 0.5 : 1) : 0);
+
+  function addEvents(store, key, meta, events) {
+    const rec = store[key] || (store[key] = { ev: [] });
+    if (meta) { if (meta.name) rec.name = meta.name; if (meta.subject) rec.subject = meta.subject; }
+    rec.ev = rec.ev.concat(events).slice(-MAX_EVENTS);
+    return rec;
+  }
+
+  // Group events into practice sessions (one quiz, drill or written answer = one session).
+  function sessions(ev) {
+    const out = [], by = {};
+    ev.forEach(e => {
+      const id = e.sid || e.at;
+      if (!by[id]) { by[id] = { sid: id, at: e.at, n: 0, got: 0 }; out.push(by[id]); }
+      by[id].n++; by[id].got += credit(e);
+    });
+    out.forEach(s => s.acc = s.got / s.n);
+    return out;
+  }
+
+  // Memory stability grows each time a student does well on a *different day* (spaced practice).
+  function stabilityDays(sess) {
+    let good = 0, lastDay = null;
+    sess.forEach(s => {
+      if (s.n >= 3 && s.acc >= 0.7) { const d = dayStart(s.at); if (lastDay === null || d > lastDay) { good++; lastDay = d; } }
+    });
+    return clamp(2 * Math.pow(2, good), 2, 60);
+  }
+
+  function topicState(rec, now = Date.now()) {
+    const ev = (rec && rec.ev || []).filter(e => !e.void);
+    if (!ev.length) return { status: "new", label: "Not started", answers: 0, sessions: 0, mastery: null, current: null, confidence: "none", recurring: [], skills: {}, trend: null, hintRate: 0 };
+    let sw = 0, sc = 0;
+    const n = ev.length;
+    ev.forEach((e, i) => {
+      const w = Math.pow(RECENCY, n - 1 - i) * (DIFF_W[e.d] || 1) * (TYPE_W[e.ty] || 0.85);
+      sw += w; sc += w * credit(e);
+    });
+    const mastery = (sc + PRIOR_RIGHT) / (sw + PRIOR_RIGHT + PRIOR_WRONG);
+    const sess = sessions(ev);
+    const last = ev[ev.length - 1].at, daysSince = Math.max(0, daysBetween(last, now));
+    const stab = stabilityDays(sess);
+    const retention = Math.exp(-daysSince / stab);
+    // An unpractised topic slides toward ~65% of its estimate, not to zero.
+    const current = mastery * (0.65 + 0.35 * retention);
+    const distinctDays = new Set(sess.map(s => dayStart(s.at))).size;
+
+    // Per-skill breakdown and recurring mistakes (the same skill missed in 2 of the last 3 tries).
+    const skills = {};
+    ev.forEach(e => { const k = e.s || "General"; (skills[k] = skills[k] || { name: k, tries: [] }).tries.push(credit(e)); });
+    const recurring = [];
+    Object.values(skills).forEach(k => {
+      k.answers = k.tries.length; k.acc = k.tries.reduce((a, b) => a + b, 0) / k.tries.length;
+      const last3 = k.tries.slice(-3), missed = last3.filter(x => x < 0.5).length;
+      if (last3.length >= 2 && missed >= 2) recurring.push({ skill: k.name, missed, of: last3.length });
+      delete k.tries;
+    });
+
+    // Trend over the last few sessions with at least 3 answers.
+    let trend = null;
+    const big = sess.filter(s => s.n >= 3).slice(-4);
+    if (big.length >= 2) {
+      const half = Math.floor(big.length / 2);
+      const avg = a => a.reduce((x, s) => x + s.acc, 0) / a.length;
+      const from = avg(big.slice(0, half)), to = avg(big.slice(half));
+      trend = { from, to, sessions: big.length, dir: to - from >= 0.1 ? "up" : from - to >= 0.1 ? "down" : "flat" };
+    }
+    const hintRate = ev.filter(e => e.h).length / n;
+    const confidence = n < MIN_ANSWERS ? "low" : (n < 12 || distinctDays < 2) ? "medium" : "high";
+
+    let status;
+    if (n < MIN_ANSWERS) status = "early";
+    else if (mastery >= 0.7 && retention < 0.5) status = "fading";
+    else if (current < 0.5) status = "weak";
+    else if (current < 0.72 || distinctDays < 2 && n < 10) status = "developing";
+    else status = "solid";
+    const LABEL = { early: "Too early to tell", fading: "Due for review", weak: "Needs work", developing: "Developing", solid: "Solid" };
+    return { status, label: LABEL[status], answers: n, sessions: sess.length, days: distinctDays, mastery, current, retention, daysSince, lastAt: last,
+      confidence, recurring, skills, trend, hintRate, stability: stab };
+  }
+
+  // One plain-language sentence explaining a topic estimate.
+  function explainTopic(name, st) {
+    if (st.status === "new") return `You haven't practised ${name} yet.`;
+    if (st.status === "early") return `Only ${st.answers} answer${st.answers === 1 ? "" : "s"} on ${name} so far, which is too few to tell how well you know it.`;
+    if (st.recurring.length) { const r = st.recurring[0]; return `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.`; }
+    if (st.status === "fading") return `You did well on ${name}, but it's been ${st.daysSince} days, so it's likely slipping.`;
+    if (st.trend && st.trend.dir !== "flat") return `Your accuracy on ${name} went ${st.trend.dir === "up" ? "up" : "down"} from ${pct(st.trend.from)}% to ${pct(st.trend.to)}% over your last ${st.trend.sessions} sessions.`;
+    if (st.status === "solid") return `${name} looks solid across ${st.sessions} session${st.sessions === 1 ? "" : "s"} on ${st.days} different day${st.days === 1 ? "" : "s"}.`;
+    if (st.status === "developing" && st.days < 2 && st.current >= 0.72) return `A strong start on ${name}. Check it again on another day to make sure it sticks.`;
+    return `Your recent answers on ${name} put you at about ${pct(st.current)}%.`;
+  }
+
+  // ---- Test readiness ----------------------------------------------------------------------
+  // lessons: [{ key, name, rec }]; extra: { practice: [{n, got, at}], daysLeft }
+  // Bands are gated, not averaged: finishing every task with poor accuracy can't look "ready".
+  const BANDS = [
+    { id: "needs", label: "Needs preparation", step: 1 },
+    { id: "developing", label: "Developing understanding", step: 2 },
+    { id: "approaching", label: "Approaching readiness", step: 3 },
+    { id: "strong", label: "Strong preparation", step: 4 }
+  ];
+  function readiness(lessons, extra = {}, now = Date.now()) {
+    const L = lessons.map(l => Object.assign({}, l, { st: topicState(l.rec, now) }));
+    const total = L.length || 1;
+    const covered = L.filter(l => l.st.answers >= MIN_ANSWERS);
+    const untouched = L.filter(l => l.st.answers === 0);
+    const thin = L.filter(l => l.st.answers > 0 && l.st.answers < MIN_ANSWERS);
+    const coverage = covered.length / total;
+    const perf = L.reduce((a, l) => a + (l.st.answers >= MIN_ANSWERS ? l.st.current : 0), 0) / total;
+    const coveredMean = covered.length ? covered.reduce((a, l) => a + l.st.current, 0) / covered.length : 0;
+    const weakest = covered.slice().sort((a, b) => a.st.current - b.st.current)[0] || null;
+    const stale = covered.filter(l => l.st.daysSince >= 7);
+    const allEv = L.flatMap(l => (l.rec && l.rec.ev || []).filter(e => !e.void));
+    const hintRate = allEv.length ? allEv.filter(e => e.h).length / allEv.length : 0;
+    const written = allEv.filter(e => e.ty === "written");
+    const writtenAvg = written.length ? written.reduce((a, e) => a + (Number(e.w) || 0), 0) / written.length : null;
+    const practice = (extra.practice || []).slice(-1)[0] || null;
+    const practiceAcc = practice && practice.n ? practice.got / practice.n : null;
+
+    let band = "needs";
+    if (coverage >= 0.3 && coveredMean >= 0.5) band = "developing";
+    if (coverage >= 0.7 && perf >= 0.58 && (!weakest || weakest.st.current >= 0.4)) band = "approaching";
+    if (coverage >= 0.9 && perf >= 0.75 && weakest && weakest.st.current >= 0.6 && stale.length <= total * 0.25 && hintRate < 0.25
+        && (practiceAcc === null || practiceAcc >= 0.65) && (writtenAvg === null || writtenAvg >= 0.6)) band = "strong";
+    // A bad recent practice test or weak written work holds the band down.
+    if (band === "approaching" && practiceAcc !== null && practiceAcc < 0.5) band = "developing";
+
+    const names = a => a.slice(0, 3).map(l => l.name).join(", ") + (a.length > 3 ? ` and ${a.length - 3} more` : "");
+    const reasons = [];
+    if (untouched.length) reasons.push({ tone: "bad", text: `${untouched.length} of ${L.length} lesson${L.length === 1 ? "" : "s"} not practised yet: ${names(untouched)}.` });
+    if (thin.length) reasons.push({ tone: "warn", text: `Too few answers to judge ${names(thin)}.` });
+    if (weakest && weakest.st.current < 0.6) reasons.push({ tone: "bad", text: `${weakest.name} is your weakest lesson (about ${pct(weakest.st.current)}% on recent practice).` });
+    const rec = L.find(l => l.st.recurring.length);
+    if (rec) { const r = rec.st.recurring[0]; reasons.push({ tone: "warn", text: `In ${rec.name}, you've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.` }); }
+    if (stale.length) reasons.push({ tone: "warn", text: `You haven't practised ${names(stale)} in a week or more.` });
+    if (hintRate >= 0.25 && allEv.length >= 8) reasons.push({ tone: "warn", text: `You used hints on ${pct(hintRate)}% of answers. On the test there are none, so try a few without.` });
+    if (practiceAcc !== null) reasons.push({ tone: practiceAcc >= 0.7 ? "good" : "warn", text: `Last practice test: ${practice.got}/${practice.n}.` });
+    if (writtenAvg !== null) reasons.push({ tone: writtenAvg >= 0.7 ? "good" : "warn", text: `Written answers average about ${pct(writtenAvg)}% (AI-marked, so treat it as a rough guide).` });
+    const strong = covered.filter(l => l.st.status === "solid");
+    if (strong.length) reasons.push({ tone: "good", text: `Solid: ${names(strong)}.` });
+    if (!allEv.length) reasons.unshift({ tone: "bad", text: "No practice on this test's lessons yet." });
+
+    return { band, label: BANDS.find(b => b.id === band).label, step: BANDS.find(b => b.id === band).step, coverage, perf, coveredMean,
+      answers: allEv.length, reasons, lessons: L, weakest, untouched, hintRate };
+  }
+
+  // ---- What to study next ----------------------------------------------------------------
+  // items: [{ key, name, rec, testName?, daysLeft? }] (lessons on upcoming tests + topics studied)
+  // Returns up to `limit` suggestions, each with an action, a priority and a reason.
+  function recommend(items, now = Date.now(), limit = 3) {
+    const seen = new Map();
+    items.forEach(it => {
+      const prev = seen.get(it.key);
+      if (!prev || (it.daysLeft != null && (prev.daysLeft == null || it.daysLeft < prev.daysLeft))) seen.set(it.key, it);
+    });
+    const cands = [];
+    seen.forEach(it => {
+      const st = topicState(it.rec, now);
+      const onTest = it.daysLeft != null && it.daysLeft >= 0;
+      const urgency = onTest ? 1 + 3 / (1 + it.daysLeft) : 0.6;
+      const when = onTest ? (it.daysLeft === 0 ? "today" : it.daysLeft === 1 ? "tomorrow" : `in ${it.daysLeft} days`) : "";
+      const tn = it.testName ? `your ${it.testName}` : "your test";
+      const doneToday = st.lastAt && daysBetween(st.lastAt, now) === 0;
+      const push = (action, base, reason) => cands.push({ key: it.key, name: it.name, action, reason, st, testName: it.testName, daysLeft: it.daysLeft,
+        priority: base * urgency * (doneToday ? 0.45 : 1) });
+      if (st.status === "new") { if (onTest) push("diagnose", 1.0, `${it.name} is on ${tn} (${when}) and you haven't practised it yet.`); return; }
+      if (st.recurring.length) { const r = st.recurring[0]; push("mistakes", 1.1, `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries. Practise it with new questions.`); }
+      if (st.status === "weak") push("practice", 1.0, `Your recent answers on ${it.name} put you at about ${pct(st.current)}%${onTest ? `, and it's on ${tn} ${when}` : ""}.`);
+      else if (st.status === "early") push("practice", 0.8, `You've only answered ${st.answers} question${st.answers === 1 ? "" : "s"} on ${it.name}. A few more will show where you stand.`);
+      else if (st.status === "fading") push("review", 0.85, `You were doing well on ${it.name}, but it's been ${st.daysSince} days. A quick review keeps it from slipping.`);
+      else if (st.status === "developing") push("practice", 0.6, st.days < 2 && st.current >= 0.72 ? `Good start on ${it.name}. Practising again on a new day helps it stick.` : `${it.name} is developing (about ${pct(st.current)}%). More practice will firm it up.`);
+      else if (onTest && it.daysLeft <= 3) push("review", 0.35, `${it.name} is solid. A short refresher before ${tn} keeps it that way.`);
+    });
+    cands.sort((a, b) => b.priority - a.priority);
+    // One suggestion per lesson, and don't fill the list with the same kind of activity.
+    const out = [], keys = new Set(), acts = {};
+    for (const c of cands) {
+      if (out.length >= limit) break;
+      if (keys.has(c.key)) continue;
+      if ((acts[c.action] || 0) >= 2 && cands.some(o => !keys.has(o.key) && o.action !== c.action && !out.includes(o))) continue;
+      out.push(c); keys.add(c.key); acts[c.action] = (acts[c.action] || 0) + 1;
+    }
+    return out;
+  }
+
+  // ---- Deterministic answer checking -------------------------------------------------------
+  // Safe arithmetic evaluator for checking calculation answers (no eval). Supports + - * / ^,
+  // parentheses, pi, e, and sqrt abs sin cos tan asin acos atan (degrees) log (base 10) ln.
+  function evalExpr(src) {
+    const s = String(src).replace(/\s+/g, "").replace(/×/g, "*").replace(/÷/g, "/").replace(/−/g, "-").replace(/π/g, "pi").replace(/√/g, "sqrt");
+    let i = 0;
+    const R = Math.PI / 180;
+    const F = { sqrt: Math.sqrt, abs: Math.abs, sin: x => Math.sin(x * R), cos: x => Math.cos(x * R), tan: x => Math.tan(x * R),
+      asin: x => Math.asin(x) / R, acos: x => Math.acos(x) / R, atan: x => Math.atan(x) / R, log: Math.log10, ln: Math.log };
+    const peek = () => s[i];
+    function num() {
+      const m = /^(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/i.exec(s.slice(i));
+      if (m) { i += m[0].length; return parseFloat(m[0]); }
+      const w = /^[a-z]+/i.exec(s.slice(i));
+      if (w) {
+        const name = w[0].toLowerCase(); i += w[0].length;
+        if (name === "pi") return Math.PI;
+        if (name === "e") return Math.E;
+        if (F[name]) { if (peek() !== "(") throw new Error("expected ("); i++; const v = add(); if (peek() !== ")") throw new Error("expected )"); i++; return F[name](v); }
+        throw new Error("unknown " + name);
+      }
+      if (peek() === "(") { i++; const v = add(); if (peek() !== ")") throw new Error("expected )"); i++; return v; }
+      throw new Error("bad expression");
+    }
+    function unary() { if (peek() === "-") { i++; return -unary(); } if (peek() === "+") { i++; return unary(); } return pow(); }
+    function pow() { const b = num(); if (peek() === "^") { i++; return Math.pow(b, unary()); } return b; }
+    function mul() { let v = unary(); while (peek() === "*" || peek() === "/") { const op = s[i++]; const r = unary(); v = op === "*" ? v * r : v / r; } return v; }
+    function add() { let v = mul(); while (peek() === "+" || peek() === "-") { const op = s[i++]; const r = mul(); v = op === "+" ? v + r : v - r; } return v; }
+    if (!s || s.length > 200) throw new Error("bad expression");
+    const v = add();
+    if (i !== s.length || !isFinite(v)) throw new Error("bad expression");
+    return v;
+  }
+  // Pull the number out of a student's typed answer: "12.5 cm", "x = 4", "1,200", "3/4", "-2".
+  function parseNumber(str) {
+    let t = String(str || "").trim().toLowerCase().replace(/,(?=\d{3}\b)/g, "").replace(/^[a-z]\s*=\s*/, "").replace(/\$/g, "").replace(/−/g, "-");
+    const frac = /^(-?\d+)\s*\/\s*(\d+)/.exec(t);
+    if (frac && Number(frac[2])) return Number(frac[1]) / Number(frac[2]);
+    const m = /^-?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?/.exec(t);
+    return m ? parseFloat(m[0]) : NaN;
+  }
+  // Tolerance: explicit, or half a unit in the last decimal place of the expected answer, min 0.5%.
+  function numericMatch(input, answer, tol) {
+    const v = parseNumber(input), a = parseNumber(answer);
+    if (!isFinite(v) || !isFinite(a)) return false;
+    const dec = (String(answer).split(".")[1] || "").replace(/[^\d].*$/, "").length;
+    const t = tol != null && isFinite(tol) ? Math.abs(tol) : Math.max(0.5 * Math.pow(10, -dec), Math.abs(a) * 0.005);
+    return Math.abs(v - a) <= t + 1e-9;
+  }
+  const normText = s => String(s || "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/^(the|a|an)\s+/, "").replace(/[^a-z0-9+\-./]+/g, " ").trim();
+  function textMatch(input, answer, alts) {
+    const v = normText(input); if (!v) return false;
+    return [answer].concat(alts || []).some(a => { const n = normText(a); return n && (v === n || (n.length > 4 && v.replace(/s$/, "") === n.replace(/s$/, ""))); });
+  }
+  // Stable fingerprint for a question so reports survive regeneration of other questions.
+  function fingerprint(q) { let h = 0; const s = normText(q.q) + "|" + normText(q.a); for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return "q" + (h >>> 0).toString(36); }
+
+  // Check a generated question: drop it if its own worked calculation disagrees with its answer.
+  function validateQuestion(q) {
+    if (q.check) {
+      let v; try { v = evalExpr(q.check); } catch (e) { return { ok: false, why: "check expression unreadable" }; }
+      const target = parseNumber(q.a);
+      if (!isFinite(target)) return { ok: false, why: "answer not numeric" };
+      const tol = q.tol != null ? q.tol : Math.max(Math.abs(target) * 0.01, 0.006);
+      if (Math.abs(v - target) > tol) return { ok: false, why: `answer ${q.a} but check gives ${v}` };
+    }
+    if (q.ty === "num" && !isFinite(parseNumber(q.a))) return { ok: false, why: "numeric answer missing" };
+    if (q.ty === "mc" && q.w && q.w.length) {
+      const all = [q.a].concat(q.w).map(normText);
+      if (new Set(all).size !== all.length) return { ok: false, why: "duplicate options" };
+    }
+    return { ok: true };
+  }
+  // Is the correct option conspicuously the longest? (a common give-away in generated MCQs)
+  function longestAnswerBias(qs) {
+    const mc = qs.filter(q => (q.ty || "mc") === "mc" && q.w && q.w.length >= 2);
+    if (mc.length < 5) return 0;
+    return mc.filter(q => q.a.length > Math.max(...q.w.map(w => w.length)) * 1.3).length / mc.length;
+  }
+
+  root.MentoEngine = { addEvents, topicState, explainTopic, readiness, recommend, sessions, evalExpr, parseNumber, numericMatch, textMatch,
+    normText, fingerprint, validateQuestion, longestAnswerBias, BANDS, MIN_ANSWERS };
+})(typeof window !== "undefined" ? window : globalThis);
+</script>
 <script>
 // ---------- Built-in banks (used when Claude isn't available): [skill, difficulty, question, correct, ...wrong] ----------
 const RAW = [
@@ -886,12 +1190,78 @@ const PROF_OPTS = {
 };
 
 // ---------- Storage ----------
-const KEY = "weakspot.v1";
-let S = { streak:0, last:null, testDate:"", plans:{}, active:null, mine:[], gen:{}, ui:{ s:"Math", g:"9", tab:"today" }, stats:{ quizzes:0, answered:0 },
-  prof:{ grade:"9", level:"Academic", goal:"80s", diff:"Balanced", length:"8", explain:"Step by step", interests:"", focus:"", learn:"", habit:"", span:"", struggle:"" }, notes:{}, onboarded:false, done:{}, qopt:{ focus:["concepts","test"], note:"" } };
-const S_DEFAULT = JSON.stringify(S);
-try { const raw = localStorage.getItem(KEY); if (raw) { const o = JSON.parse(raw); ["prof","ui","stats"].forEach(k => o[k] = Object.assign({}, S[k], o[k] || {})); S = Object.assign(S, o); } } catch(e) {}
-(S.mine || []).forEach(t => t.qs = t.qs.map(normQ));
+// Everything lives in one localStorage key. SCHEMA is bumped whenever the saved shape changes;
+// migrateState() upgrades older saves step by step so nobody loses progress after an update.
+const KEY = "weakspot.v1", SCHEMA = 2;
+const freshState = () => ({ v:SCHEMA, streak:0, last:null, testDate:"", plans:{}, active:null, mine:[], gen:{}, ui:{ s:"Math", g:"9", tab:"today" }, stats:{ quizzes:0, answered:0 },
+  prof:{ grade:"9", level:"Academic", goal:"80s", diff:"Balanced", length:"8", explain:"Step by step", interests:"", focus:"", learn:"", habit:"", span:"", struggle:"", styles:[] },
+  notes:{}, onboarded:false, done:{}, qopt:{ focus:["concepts","test"], note:"" },
+  tests:[], planDone:{}, planPrefs:null, answers:[], reviews:{}, ptests:{},
+  mastery:{},      // lesson/topic key -> evidence log used by MentoEngine (see the mento-engine script)
+  flagged:{},      // question fingerprint -> { why, on } : questions a student reported as wrong
+  storage:{ warn:"" } });
+function migrateState(o) {
+  const base = freshState();
+  ["prof","ui","stats","storage"].forEach(k => o[k] = Object.assign({}, base[k], o[k] || {}));
+  Object.keys(base).forEach(k => { if (o[k] === undefined || o[k] === null && base[k] !== null) o[k] = base[k]; });
+  if (!o.v || o.v < 2) {
+    // v1 -> v2: understanding is now tracked per lesson in S.mastery. Seed it from the last
+    // diagnosis of each topic so existing students keep a starting estimate.
+    Object.entries(o.plans || {}).forEach(([id, p]) => {
+      const t = TOPICS.find(x => x.id === id) || (o.mine || []).find(x => x.id === id) || Object.values(o.gen || {}).find(x => x.id === id);
+      if (!t || /^p/.test(id) || !p || !p.scores) return;
+      const key = t.key || t.id, when = Date.parse(p.created) || Date.now();
+      const ev = [];
+      Object.entries(p.scores).forEach(([k, sc]) => { const nm = t.skills[k] ? t.skills[k].name : k; for (let i = 0; i < 3; i++) ev.push({ at: when, s: nm, d: 2, ok: i < Math.round(sc * 3), ty: "mc", src: "import" }); });
+      o.mastery[key] = { name: t.name, subject: t.subject, ev };
+    });
+    o.v = 2;
+  }
+  return o;
+}
+let S = freshState();
+const S_DEFAULT = JSON.stringify(freshState());
+try {
+  const raw = localStorage.getItem(KEY);
+  if (raw) {
+    let o = null;
+    try { o = JSON.parse(raw); } catch (e) {
+      // Never overwrite a save we couldn't read: park it so it can be recovered.
+      try { localStorage.setItem(KEY + ".unreadable", raw); } catch (e2) {}
+    }
+    if (o && typeof o === "object") S = migrateState(o);
+  }
+} catch(e) {}
+// Saving: localStorage has a ~5 MB limit. When it is full, shrink what can be rebuilt
+// (photo thumbnails, cached practice tests, old evidence) and try again. If it still fails,
+// tell the student instead of silently losing their progress.
+function compactState(level) {
+  (S.mine || []).forEach(t => { delete t.thumbs; });
+  (S.answers || []).forEach(a => { delete a.thumbs; });
+  if (level > 1) { S.ptests = {}; Object.values(S.mastery || {}).forEach(m => { if (m.ev && m.ev.length > 40) m.ev = m.ev.slice(-40); }); }
+}
+const save = () => {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(S));
+      if (S.storage.warn) { S.storage.warn = ""; localStorage.setItem(KEY, JSON.stringify(S)); showStorageWarn(); }
+      return true;
+    } catch (e) {
+      if (attempt < 2) compactState(attempt + 1);
+    }
+  }
+  S.storage.warn = "full"; showStorageWarn();
+  return false;
+};
+function showStorageWarn() {
+  let el = document.getElementById("storeWarn");
+  if (!S.storage.warn) { if (el) el.remove(); return; }
+  if (!el) {
+    el = document.createElement("div"); el.id = "storeWarn"; el.className = "storewarn"; el.setAttribute("role", "alert");
+    el.innerHTML = `<b>Your latest progress isn't being saved.</b> This device's storage for Mento is full. Download a backup in the You tab, then delete notes you no longer need.`;
+    document.body.prepend(el);
+  }
+}
 Object.values(S.gen || {}).forEach(t => t.qs = t.qs.map(normQ));
 const ROOT_THEME = document.documentElement.getAttribute("data-theme");
 function applyTheme() {
@@ -904,7 +1274,6 @@ applyTheme();
 fixLevel();
 CAT = CATS[region()];
 function setRegion(r) { S.prof.region = r; CAT = CATS[region()]; S.ui.subs = []; S.ui.s = Object.keys(CAT)[0]; S.ui.g = S.prof.grade; fixLevel(); save(); }
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch(e) {} };
 
 // ---------- Helpers ----------
 const $ = id => document.getElementById(id);
@@ -1398,6 +1767,12 @@ function showHub(ctx) {
   $("hubQuiz").textContent = r !== null && t ? (sampler ? "New quiz" : "Retake quiz") : "Start quiz";
   $("hubNew").hidden = true;
   $("hubDone").hidden = !ctx.key; $("hubWriteCard").hidden = !(ctx.key && sampler);
+  if (!sampler && !t) {
+    // No AI connected and no built-in questions for this lesson: say so plainly instead of offering buttons that fail.
+    $("hubQuiz").textContent = "Quiz unavailable here"; $("hubQuiz").disabled = true;
+    $("hubQuizSub").textContent = "Quizzes for this lesson are written by Mento's AI, which isn't connected in this version of the app. Built-in practice is available for: " + Object.keys(OFFLINE).map(k => k.split("|").pop()).join(", ") + ".";
+    if (!n) $("hubNotesSub").textContent = "Study notes are written by Mento's AI, which isn't connected in this version of the app.";
+  } else $("hubQuiz").disabled = false;
   $("hubDone").textContent = S.done && S.done[ctx.key] ? "Lesson complete · tap to undo" : "Mark lesson complete";
   $("hubDone").className = S.done && S.done[ctx.key] ? "btn soft" : "btn ghost";
   flow("hub");
@@ -1640,7 +2015,7 @@ const addDays = (k, n) => { const [y,m,d] = k.split("-").map(Number); const t = 
 const niceDay = k => { const [y,m,d] = k.split("-").map(Number); return new Date(y, m-1, d).toLocaleDateString(undefined, { weekday:"short", month:"short", day:"numeric" }); };
 const MIN = { study:15, notes:10, quiz:7, quick:5, review:10, tricks:5 };
 const PLAN_MINS = ["15","30","45","60"], PLAN_MODES = [["both","Notes + quizzes"],["quiz","Mostly quizzes"],["notes","Mostly notes"]];
-S.tests = S.tests || []; S.planDone = S.planDone || {}; S.planPrefs = S.planPrefs || null;
+
 (function migratePlan() {
   if (S.tplan && S.tplan.lessons && S.tplan.date && !S.tests.length) {
     S.tests.push({ id:"t" + Date.now().toString(36), name:"", sj:S.tplan.sj, g:S.tplan.g, region:S.tplan.region || "CA", course:S.tplan.course, date:S.tplan.date, lessons:S.tplan.lessons });
@@ -1875,6 +2250,41 @@ $("addTest").onclick = () => startTestSetup(null);
 $("tsPractice").onclick = () => { const t = S.tests.find(x => x.id === TS.id); if (t) startPracticeTest(t); };
 $("tpSettings").onclick = () => { startTestSetup(null); TS.step = 2; TS.settingsOnly = true; renderTestSetup(); };
 
+// ---------- Backup / restore ----------
+function storeBytes() { try { return (localStorage.getItem(KEY) || "").length * 2; } catch (e) { return 0; } }
+function renderDataCard() {
+  const kb = Math.round(storeBytes() / 1024);
+  $("storeUse").textContent = `Using about ${kb >= 1024 ? (kb / 1024).toFixed(1) + " MB" : kb + " KB"} of roughly 5 MB available to Mento in this browser.`;
+}
+$("exportBtn").onclick = () => {
+  const blob = new Blob([JSON.stringify({ app: "mento", exported: new Date().toISOString(), data: S })], { type: "application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mento-backup-${dayKey()}.json`;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  S.lastBackup = dayKey(); save(); toast("Backup downloaded");
+};
+let importArmed = null;
+$("importBtn").onclick = () => { $("importErr").hidden = true; $("importIn").click(); };
+$("importIn").onchange = async e => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  const fail = msg => { $("importErr").textContent = msg; $("importErr").hidden = false; };
+  if (!f) return;
+  if (f.size > 20e6) return fail("That file is too large to be a Mento backup.");
+  let o; try { o = JSON.parse(await f.text()); } catch (er) { return fail("That file isn't a Mento backup (it couldn't be read)."); }
+  const data = o && o.app === "mento" && o.data;
+  if (!data || typeof data !== "object" || !data.prof) return fail("That file isn't a Mento backup.");
+  if (data.v && data.v > SCHEMA) return fail("That backup is from a newer version of Mento. Reload the app to update, then try again.");
+  importArmed = data;
+  $("importBtn").textContent = `Tap to replace everything with the backup from ${o.exported ? niceDay(o.exported.slice(0, 10)) : "file"}`;
+  $("importBtn").classList.add("danger", "armed");
+  $("importBtn").onclick = () => {
+    const keep = JSON.stringify(S);
+    try { S = migrateState(importArmed); CAT = CATS[region()]; if (!save()) throw 0; applyTheme(); toast("Backup restored"); }
+    catch (er) { S = JSON.parse(keep); save(); fail("The backup couldn't be restored. Nothing was changed."); }
+    importArmed = null; $("importBtn").classList.remove("danger", "armed"); $("importBtn").textContent = "Restore a backup";
+    $("importBtn").onclick = () => { $("importErr").hidden = true; $("importIn").click(); };
+    renderYou();
+  };
+};
 let resetArmed = false;
 $("resetBtn").onclick = () => {
   const b = $("resetBtn");
@@ -1882,7 +2292,7 @@ $("resetBtn").onclick = () => {
     setTimeout(() => { resetArmed = false; b.textContent = "Reset account"; b.classList.remove("armed"); }, 4000); return; }
   resetArmed = false;
   try { localStorage.removeItem(KEY); } catch (e) {}
-  S = JSON.parse(S_DEFAULT); S.tests = []; S.planDone = {}; S.planPrefs = null; S.prof.styles = []; S.done = {}; S.notes = {};
+  S = freshState();
   CAT = CATS[region()]; applyTheme(); save();
   b.textContent = "Reset account"; b.classList.remove("armed");
   startOnboard();
@@ -2727,7 +3137,7 @@ window.addEventListener("scroll", () => {
 }, { passive: true });
 $("soundSw").onclick = () => { S.prof.sound = !soundOn(); save(); renderYou(); if (soundOn()) pop(); };
 const _renderYouSfx = renderYou;
-renderYou = function () { _renderYouSfx(); $("soundSw").setAttribute("aria-checked", String(soundOn())); };
+renderYou = function () { _renderYouSfx(); $("soundSw").setAttribute("aria-checked", String(soundOn())); renderDataCard(); };
 
 if (!S.onboarded) startOnboard(); else home();
 
