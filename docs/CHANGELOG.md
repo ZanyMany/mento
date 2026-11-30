@@ -1,5 +1,26 @@
 # Changelog
 
+## 2026-11-30 (night): the remaining free items
+
+- **Practice tests:** settings for the number of questions, time limit (or none) and lessons. Tests are built from built-in and generated questions, so they work without AI, and weaker lessons get more questions. Results are broken down by lesson.
+- **Mixed practice:** the same question mix, with feedback after each answer.
+- **Confidence ratings:** after each answer, students can tap Guessed, Unsure or Sure. A correct guess counts half, and confident wrong answers flag a likely misconception. This can be turned off.
+- **Study time:** time per answer is recorded (capped at 3 minutes) and shown on the Progress page.
+- **Matching and multi-step questions,** with partial credit:
+  - Built-in generators cover lines and slopes, parabolas and vertices, organelles, element families, reaction types and EM uses (matching), plus Pythagorean, compound interest, tickets, ladders, Ohm's law and power, energy cost and lenses (multi-step).
+  - AI can write both types, and each multi-step part is checked.
+- **Explanation options after answering:** More simply, Step by step, Another example, In more detail. These use AI and are labelled as AI-written.
+- **Word (.docx) import,** read in the browser with no library.
+- **Study materials per test:** chosen notes add questions to practice, and AI practice tests are written from them first. Every question shows its source: your notes, course knowledge, AI-written, or built-in.
+- **Optional XP, levels and achievements:**
+  - Only real learning earns XP: correct, no hint, not a guess, not rushed, and capped per day.
+  - Achievements mark meaningful milestones.
+  - Rewards can be turned off.
+- **Accessibility:** the axe-core WCAG 2.1 A/AA audit is now clean in light and dark mode (two issues fixed) and runs in CI.
+- **No third-party requests:** fonts and the PDF reader are self-hosted with their licenses. A test checks this.
+- **Privacy notice** in the app and in `docs/PRIVACY.md`, kept in sync by the build.
+
+
 ## 2026-11-30 (evening): curriculum check against the Ministry site
 
 Full record in `docs/CURRICULUM.md`.

@@ -34,14 +34,20 @@ Why one file: it keeps the app working as a Claude artifact as well as a static 
 ## Question format
 
 ```
-{ k: skillId, d: 1|2|3, q, a, ty: "mc"|"tf"|"num"|"fill",
+{ k: skillId, d: 1|2|3, q, a, ty: "mc"|"tf"|"num"|"fill"|"match"|"multi",
   w: [wrong options], traps: [misconception per wrong option],
-  hint, why, unit, tol, alt: [accepted text answers], check: "arithmetic expression" }
+  hint, why, unit, tol, alt: [accepted text answers], check: "arithmetic expression",
+  pairs: [[left, right], ...],                      // match: 3-6 pairs
+  parts: [{ q, a, unit, tol, check }, ...],         // multi: 2-4 numeric parts
+  src: "notes"|"course",                            // AI questions written from the student's material
+  lk, ln, sk, og }                                  // set on copies used in mixed practice (lesson key/name, skill, origin)
 ```
 
 - `toTopic()` parses AI output into this format.
 - Each question goes through `MentoEngine.validateQuestion`. A calculation question includes `check`, an expression evaluated by a safe parser (`evalExpr`, which never calls `eval`). If the result disagrees with the stated answer, the question is dropped.
 - Numeric and fill-in answers are marked by the app (`numericMatch`, `textMatch`), not by the AI.
+- Matching and multi-step answers get partial credit (`gradeParts`): 2 of 3 right scores 0.67. Each multi-step part is validated like a numeric question.
+- After answering, the student sees where the question came from (`qOrigin`): their notes, course knowledge that isn't in their notes, AI-written, or Mento's built-in questions.
 
 ## How the estimates work
 
@@ -52,8 +58,12 @@ These are estimates from practice in Mento. The interface always says so, and ne
 Every answered question adds an event to a lesson:
 
 ```
-{ at, sid, s: skill name, d, ok, ty, h: used hint, w: written score, src, fp: question fingerprint }
+{ at, sid, s: skill name, d, ok, ty, h: used hint, w: partial score (written, match, multi),
+  c: confidence (0 guessed, 1 unsure, 2 sure), t: seconds spent (capped at 180), src, fp: question fingerprint }
 ```
+
+- A correct answer marked as a guess (`c: 0`) counts half, like a hinted one.
+- Wrong answers marked "sure" are counted as `confidentWrong`, which suggests a misconception. The engine explains this and recommends practice.
 
 Events stop counting if the question is later reported.
 
@@ -116,7 +126,31 @@ Reasons are produced from the same numbers, such as untouched lessons, the weake
 - `lessonTopic(key)` prefers an AI-generated set (`S.gen[key]`), then the bank, then the old four built-in topics.
 - To add a lesson, call `B.add(K(subject, grade, unit, lesson), { a: { name, tip, g: [ ...generators ] }, ... })`. The key must match the catalogue exactly (a test checks this). Then run `npm run build` and `npm test`.
 
+## Practice tests and mixed practice
+
+- `assembleMix(test, sim)` builds a question set from each chosen lesson's built-in or AI-generated questions, plus any study materials chosen for the test. Weaker lessons get more questions.
+- `sim: true` is a practice test: no hints and no feedback until the end, with an optional time limit.
+- Settings are saved per test in `test.pt`: `{ n, mins, lessons }`. Chosen materials are saved in `test.materials`: the ids of entries in `S.mine`.
+- Sets are kept in memory (`MIXC`). Answers are credited to the lesson each question came from.
+- If no questions are available and AI is on, the older AI practice test (`startPracticeTest`) is used. It's written from the chosen materials first, and labels each question "notes" or "course".
+
+## Rewards (optional)
+
+`MentoEngine.rewards(store, extra)` computes XP, level and achievements from the evidence log. Nothing is stored, so rewards can't be inflated.
+- **XP comes only from** correct answers with no hint, not marked as a guess, and taking at least 3 seconds. At most 20 answers per lesson per day count.
+- **A lesson reaching Solid** adds 50 XP.
+- **Turning it off:** Personalize → XP and achievements.
+
+## Build step (`npm run build`)
+
+`tools/build.mjs` writes two generated parts of `index.html`:
+- the question bank, from `src/bank-*.js`;
+- the privacy notice (`const PRIVACY`), from `docs/PRIVACY.md`.
+
+Edit the sources, run the build and commit. CI fails if `index.html` is out of date.
+
 ## Offline and reminders
 
+- Fonts (`fonts/`, SIL Open Font License) and pdf.js (`vendor/pdfjs/`, Apache-2.0) are served from the site, so loading the app makes no third-party requests; a test checks this. pdf.js falls back to the CDN only when `vendor/` is missing, for example when `index.html` runs alone as a Claude artifact. In that case the fonts also fall back to system fonts.
 - `sw.js` caches the app shell. The page is fetched network-first so updates arrive; other files are cache-first. POST requests (AI) are never cached. It's registered only over http(s).
 - Reminders use calendar files (`icsFor(test)`), not push notifications, so no server is needed. Re-exporting keeps the same event IDs, so calendar apps update the events instead of duplicating them.
