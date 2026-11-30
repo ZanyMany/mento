@@ -3143,13 +3143,11 @@ function openTest(id) {
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
     ${practiceCard(tst)}
     ${materialsCard(tst)}
-    <button class="btn soft" id="tdCal">Add study days to my calendar</button>
+    ${dlNs ? "" : `<button class="btn soft" id="tdCal">Add study days to my calendar</button>`}
     <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
-  $("tdCal").onclick = () => {
-    const blob = new Blob([icsFor(tst)], { type: "text/calendar" }), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `mento-${testName(tst).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
-    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast("Calendar file downloaded. Open it to add the reminders");
+  if ($("tdCal")) $("tdCal").onclick = () => {
+    const blob = new Blob([icsFor(tst)], { type: "text/calendar" });
+    saveFile(`mento-${testName(tst).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`, blob).then(ok => { if (ok) toast("Calendar file saved. Open it to add the reminders"); });
   };
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
@@ -4388,6 +4386,21 @@ $("fbCopy").onclick = async () => {
   catch (e) { $("fbText").select(); $("fbNote").textContent = "Couldn't copy automatically. Select the text and copy it."; }
 };
 
+// ---------- Saving files ----------
+// Inside a Claude artifact, plain download links are blocked, so files go through the artifact's
+// "downloads" capability (the viewer confirms each save). On a website, an ordinary download link.
+let dlNs = null;
+try { if (window.claude && typeof claude.use === "function") claude.use("downloads").then(d => { dlNs = d; }, () => {}); } catch (e) {}
+async function saveFile(filename, blob) {
+  if (dlNs) {
+    try { await dlNs.save({ filename, data: blob }); return true; }
+    catch (e) { if (!e || e.code !== "declined") toast(e && e.code === "rejected_extension" ? "That file type can't be saved here. Open Mento on its website to export it." : "The file couldn't be saved here."); return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
+}
+
 // ---------- Backup / restore ----------
 function storeBytes() { try { return (localStorage.getItem(KEY) || "").length * 2; } catch (e) { return 0; } }
 function renderDataCard() {
@@ -4396,9 +4409,7 @@ function renderDataCard() {
 }
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "mento", exported: new Date().toISOString(), data: S })], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mento-backup-${dayKey()}.json`;
-  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  S.lastBackup = dayKey(); save(); toast("Backup downloaded");
+  saveFile(`mento-backup-${dayKey()}.json`, blob).then(ok => { if (ok) { S.lastBackup = dayKey(); save(); toast("Backup saved"); } });
 };
 let importArmed = null;
 $("importBtn").onclick = () => { $("importErr").hidden = true; $("importIn").click(); };
