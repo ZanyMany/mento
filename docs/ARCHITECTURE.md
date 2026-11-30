@@ -6,6 +6,7 @@
 |---|---|
 | `<style>` | The design system: tokens on `:root`, light/dark, square-ish cards, Archivo and IBM Plex Mono. Reuse the existing classes (`.card`, `.btn`, `.btn.soft`, `.btn.ghost`, `.pill`, `.label`, `.muted`, `.seg`, `.cb`) before adding new ones. |
 | Markup | One `<section>` per tab (`v-today`, `v-lessons`, `v-scan`, `v-you`) and per full-screen flow (`quiz`, `results`, `hub`, `tdetail`, and others). `nav(tab)` and `flow(id)` switch between them. |
+| `<script id="mento-bank">` | **MentoBank**: the built-in question bank, copied from `src/bank-*.js` by `npm run build`. Don't edit this copy in `index.html`; edit the source files. |
 | `<script id="mento-engine">` | **MentoEngine**: the study model. Pure functions with no DOM and no global state. Unit-tested in Node. |
 | Main `<script>` | Catalogues and built-in question banks, storage, UI rendering, AI prompts, and the planner. |
 
@@ -106,3 +107,16 @@ Reasons are produced from the same numbers, such as untouched lessons, the weake
 
 - **Priority** is a base weight × test urgency `1 + 3/(1 + days left)`, reduced by 55% if the lesson was already practised today.
 - **Output** is at most one suggestion per lesson, and no more than two of the same kind of activity while others exist.
+
+## Built-in question bank (`src/bank-*.js`)
+
+- `MentoBank.build(lessonKey, seed)` returns `{ skills, qs }` for a catalogue lesson. Each skill has generator functions that return one question.
+- Generators use random integers and compute the answer from the formula. They return `null` to skip awkward combinations, such as a duplicate option or a zero slope.
+- Built-in lessons appear in the app as topics with `id: "b:" + lessonKey` and `builtin: true`. They're kept in memory and never saved, and the questions are rebuilt with a new seed at the start of every quiz.
+- `lessonTopic(key)` prefers an AI-generated set (`S.gen[key]`), then the bank, then the old four built-in topics.
+- To add a lesson, call `B.add(K(subject, grade, unit, lesson), { a: { name, tip, g: [ ...generators ] }, ... })`. The key must match the catalogue exactly (a test checks this). Then run `npm run build` and `npm test`.
+
+## Offline and reminders
+
+- `sw.js` caches the app shell. The page is fetched network-first so updates arrive; other files are cache-first. POST requests (AI) are never cached. It's registered only over http(s).
+- Reminders use calendar files (`icsFor(test)`), not push notifications, so no server is needed. Re-exporting keeps the same event IDs, so calendar apps update the events instead of duplicating them.

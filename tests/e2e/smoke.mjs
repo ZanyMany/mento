@@ -139,6 +139,11 @@ check(await page.isVisible("#tdetail"), "test detail opens from the Today list")
 check(/Needs preparation|Developing understanding|Approaching readiness|Strong preparation/.test(await page.textContent("#tdetail")), "test shows a preparation band");
 check(/not a prediction of your mark/.test(await page.textContent("#tdetail")), "readiness carries its disclaimer");
 await shot("08b-test-detail");
+const [ics] = await Promise.all([page.waitForEvent("download"), page.click("#tdCal")]);
+const icsText = (await import("fs")).readFileSync(await ics.path(), "utf8");
+check(/^BEGIN:VCALENDAR\r\n/.test(icsText) && /END:VCALENDAR\r\n$/.test(icsText) && icsText.includes("DTSTART;VALUE=DATE:" + iso.replace(/-/g, "")), "calendar file has the test date");
+check((icsText.match(/BEGIN:VEVENT/g) || []).length >= 2 && icsText.includes("TRIGGER:PT16H"), "calendar file has study days with reminders");
+check(icsText.split("\r\n").every(l => l.length <= 75), "calendar lines are folded");
 
 // ---- built-in lesson evidence counts toward a test containing that lesson ----
 const linked = await page.evaluate(() => {

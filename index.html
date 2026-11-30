@@ -2782,6 +2782,27 @@ function renderNextCard() {
   $("nextList").querySelectorAll(".go").forEach(b => b.onclick = () => runRec(recs[Number(b.dataset.i)]));
 }
 
+// ---------- Calendar export (.ics): free reminders through the student's own calendar ----------
+// Each planned study day becomes an all-day event with a 4 pm reminder, plus the test itself.
+// Re-exporting after the plan changes replaces the same events (stable UIDs).
+function icsFor(tst) {
+  const e = v => String(v).replace(/[\\;,]/g, m => "\\" + m).replace(/\n/g, "\\n");
+  const d8 = k => k.replace(/-/g, "");
+  const fold = line => { const out = []; let rest = line; while (rest.length > 60) { out.push(rest.slice(0, 60)); rest = " " + rest.slice(60); } out.push(rest); return out.join("\r\n"); };
+  const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+Z$/, "Z");
+  const ev = [];
+  const push = (date, title, desc, alarm) => ev.push(["BEGIN:VEVENT", `UID:mento-${tst.id}-${d8(date)}@mento.app`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d8(date)}`,
+    `DTEND;VALUE=DATE:${d8(addDays(date, 1))}`, `SUMMARY:${e(title)}`, `DESCRIPTION:${e(desc)}`,
+    ...(alarm ? ["BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${e(title)}`, "TRIGGER:PT16H", "END:VALARM"] : []), "END:VEVENT"].map(fold).join("\r\n"));
+  computePlan(upcomingTests()).days.forEach(d => {
+    if (d.date === tst.date) return;
+    const ts = d.tasks.filter(t => t.test.id === tst.id); if (!ts.length) return;
+    push(d.date, `Study for ${testName(tst)}`, ts.map(t => "- " + taskLabel(t).title).join("\n") + "\nOpen Mento to start.", true);
+  });
+  push(tst.date, `${testName(tst)}`, "Test day. Skim the key ideas in Mento before you go in.", false);
+  return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mento//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
+}
+
 // ---------- Test detail: preparation estimate ----------
 let tdId = null;
 function openTest(id) {
@@ -2803,7 +2824,14 @@ function openTest(id) {
         ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
     ${canPT ? `<button class="btn" id="tdPT">Take a timed practice test</button>` : ""}
+    <button class="btn soft" id="tdCal">Add study days to my calendar</button>
     <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
+  $("tdCal").onclick = () => {
+    const blob = new Blob([icsFor(tst)], { type: "text/calendar" }), a = document.createElement("a");
+    a.href = URL.createObjectURL(blob); a.download = `mento-${testName(tst).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
+    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toast("Calendar file downloaded. Open it to add the reminders");
+  };
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
   if ($("tdPT")) $("tdPT").onclick = () => startPracticeTest(tst);
@@ -4838,6 +4866,11 @@ const _renderYouSfx = renderYou;
 renderYou = function () { _renderYouSfx(); $("soundSw").setAttribute("aria-checked", String(soundOn())); renderDataCard(); };
 
 if (!S.onboarded) startOnboard(); else home();
+
+// Offline support when installed from a website (not when opened as a file or inside Claude).
+if ("serviceWorker" in navigator && /^https?:$/.test(location.protocol)) {
+  window.addEventListener("load", () => { try { navigator.serviceWorker.register("sw.js").catch(() => {}); } catch (e) {} });
+}
 
 </script>
 

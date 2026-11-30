@@ -153,3 +153,14 @@ Not done yet, in recommended order:
 3. **Phase 3:** spaced review driven by the engine (the old 1/3/7/14 scheduler still runs alongside it), test simulation settings, source-labelled study guides, and choosing which materials a test uses.
 4. **Phase 4:** a progress page with trends, a service worker, self-hosted assets, and an accessibility audit.
 5. **Phase 5:** accounts, sync and billing.
+
+### Update, later the same day
+
+The free items from the list above are done: built-in Grade 9–10 math and science practice (92 lessons, no AI), a progress page, engine-driven review, calendar reminders and offline support.
+
+Still open:
+
+- **Curriculum verification.** I tried to read the Ministry's Curriculum and Resources site, but this cloud environment's network blocks it, so nothing was verified.
+  - Please spot-check the Grade 9–10 course codes, strand names and lesson lists yourself.
+  - Or allow `www.dcp.edu.gov.on.ca` in the environment's network settings so it can be checked in a later session.
+- The built-in content was written from standard Grade 9–10 material and checked automatically for internal correctness. It hasn't yet been checked by a teacher against Ontario expectations.

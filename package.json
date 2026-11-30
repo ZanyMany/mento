@@ -6,7 +6,7 @@
   "scripts": {
     "test": "npm run test:unit && npm run test:e2e",
     "test:unit": "node --test tests/unit/*.test.mjs",
-    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/generated.mjs",
+    "test:e2e": "node tests/e2e/smoke.mjs && node tests/e2e/generated.mjs && node tests/e2e/offline.mjs",
     "build": "node tools/build.mjs"
   },
   "devDependencies": {

@@ -7,7 +7,7 @@ A study and test-prep app for Ontario high-school students. Mento helps you see 
 Mento is one static file, `index.html`, with no build step.
 
 - **Locally:** open `index.html` in a browser, or serve the folder (`python3 -m http.server`).
-- **Hosting:** any static host works (GitHub Pages, Netlify, Cloudflare Pages). Upload `index.html`, `server-sampler.js`, `manifest.webmanifest` and the icons.
+- **Hosting:** any static host works (GitHub Pages, Netlify, Cloudflare Pages). Upload `index.html`, `sw.js`, `server-sampler.js`, `manifest.webmanifest` and the icons. After the first visit the app works offline.
 - **As a Claude artifact:** `index.html` still works as a single-file artifact, where Claude supplies the AI generation.
 
 ### AI generation
@@ -21,18 +21,24 @@ Quizzes, notes and marking for catalogue lessons are written by an AI model.
 
 The endpoint isn't in this repo yet. It must keep the API key on the server, cap request size and rate-limit. See `docs/AUDIT.md` §7–10.
 
-Without AI, Mento still works for its four built-in topics. Lessons that need AI say so instead of showing buttons that fail.
+**Without AI, Mento still works for 92 Grade 9–10 math and science lessons** through its built-in question bank (`src/bank-*.js`). Calculation questions are generated from formulas with fresh numbers every quiz, so their answers are computed rather than written. Lessons without built-in content say they need AI instead of showing buttons that fail.
+
+### Editing the built-in questions
+
+Edit `src/bank-math.js` or `src/bank-science.js`, then run `npm run build` to copy them into `index.html`, then `npm test`. The tests check every lesson against 40 random seeds and fail if `index.html` is out of date.
 
 ## Tests
 
 ```
 npm test            # everything
 npm run test:unit   # the study engine (Node only, no dependencies)
-npm run test:e2e    # browser tests with Playwright/Chromium
+npm run test:e2e    # browser tests with Playwright/Chromium (includes an offline test)
 ```
 
 - `tests/unit/engine.test.mjs` tests how understanding, readiness and recommendations are calculated, plus answer checking.
 - `tests/e2e/smoke.mjs` walks through onboarding, the tabs, a built-in quiz, adding a test, readiness, recommendations, backup and restore, migration, and reloading.
+- `tests/unit/bank.test.mjs` checks every built-in lesson: enough questions, answers parse and agree with their worked calculations, options are distinct, chemical equations balance.
+- `tests/e2e/offline.mjs` serves the app over HTTP, installs the service worker, then reloads with no network.
 - `tests/e2e/generated.mjs` replaces the AI with canned output to test every question type, hints, reporting, rejection of bad calculations, and practice-test mode.
 
 ## Docs

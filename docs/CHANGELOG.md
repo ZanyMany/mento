@@ -1,5 +1,20 @@
 # Changelog
 
+## 2026-11-30 (later): free, no-setup improvements
+
+- **Built-in practice for 92 Grade 9–10 lessons, no AI needed:** 24 Math 9, 22 Math 10, 25 Science 9 and 21 Science 10.
+  - Calculation questions (equations, slope, percents, trig, quadratics, Ohm's law, circuits, density, optics and more) are generated from formulas. Every quiz has fresh numbers, and every answer is computed by the app.
+  - Concept lessons use fixed banks of well-established facts.
+  - Each lesson has key-ideas notes, and works with plans, recommendations, mistake review and review reminders.
+  - Every lesson is checked against 40 random seeds. Every chemical equation is checked to be balanced.
+- **Progress page:** this week compared with last week, lessons that are improving or need attention, accuracy by subject with month-over-month change, strongest lessons, and written answers.
+- **"Due for review"** now comes from the understanding model (fading lessons, or weak lessons left alone for 2+ days) instead of a fixed timer.
+- **Calendar export:** "Add study days to my calendar" downloads an .ics file with each planned study day (with a 4 pm reminder) and the test date. This gives reminders with no server or notification system.
+- **Offline:** a service worker lets the installed app open and run built-in practice without a connection. Tested.
+- **Fixed:** answer comparison ignored the minus sign, so "−4" matched "4".
+- **Not done:** checking the curriculum against Ministry documents. This environment's network blocks the Ontario curriculum website, so it still needs a manual check (see AUDIT.md).
+
+
 ## 2026-11-30: Phases 1 and 2 (first pass)
 
 ### Phase 1: Foundation
