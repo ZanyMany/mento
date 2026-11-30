@@ -49,7 +49,10 @@ await page.waitForTimeout(300);
 
 // Install a fake AI that returns the canned quiz.
 await page.evaluate(q => {
-  sampler = Object.assign(async () => ({ text: "" }), { json: async () => JSON.parse(JSON.stringify(q)), limits: async () => ({}) });
+  window.__prompts = [];
+  sampler = Object.assign(async () => ({ text: "" }), { json: async prompt => { window.__prompts.push(prompt);
+    if (/wants help understanding/.test(prompt)) return { text: "1. Square both legs. 2. Add. 3. Take the square root." };
+    const out = JSON.parse(JSON.stringify(q)); if (/chose their own study material/.test(prompt)) out.questions.forEach((x, i) => { x.src = i % 2 ? "course" : "notes"; }); return out; }, limits: async () => ({}) });
 }, QUIZ);
 
 // Generate a quiz for a catalogue lesson.
@@ -106,6 +109,11 @@ for (let i = 0; i < 12 && await page.isVisible("#quiz"); i++) {
   if (q.ty === "mc" && q.traps && q.traps[0]) {
     await page.click(`#qOpts .opt[data-v="${q.w[0]}"]`);
     check(await page.isVisible("#fbTrap") && (await page.textContent("#fbTrap")).includes(q.traps[0]), "wrong option shows its misconception");
+    check(await page.isVisible("#fbExplain"), "explanation options appear after answering when AI is on");
+    await page.click('#fbExplain [data-x="steps"]');
+    await page.waitForFunction(() => /AI-written explanation/.test(document.getElementById("fbMore").textContent));
+    check(await page.evaluate(() => /Show the solution as short numbered steps/.test(window.__prompts[window.__prompts.length - 1])), "step-by-step asks the AI for numbered steps");
+    check(/^Source: written by AI/.test(await page.textContent("#fbSrc")), "AI-written questions are labelled as such");
     break;
   }
   await answerCurrent(page, q.ty !== "num" && q.ty !== "fill");
@@ -124,6 +132,20 @@ check(await page.isHidden("#qHintRow"), "no hints during a practice test");
 await answerCurrent(page, false);
 check((await page.textContent("#fbTitle")) === "Answer saved", "practice test doesn't reveal correctness");
 check(await page.evaluate(() => !document.querySelector("#qOpts .right, #qOpts .wrong, #qIn.right, #qIn.wrong")), "practice test doesn't colour answers");
+await page.evaluate(() => { clearInterval(timerInt); Q = null; nav("today"); });
+
+// AI practice test written from the student's chosen notes, with source labels.
+const grounded = await page.evaluate(async k => {
+  const qs = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ k: "a", d: 2, ty: "mc", q: `Note q ${i}?`, a: "A", w: ["B", "C"], why: "w" }));
+  S.mine.push({ id: "nM", subject: "Math", name: "Ramp worksheet", skills: { a: { name: "Ramps", tip: "t" } }, qs, src: "A ramp rises 3 m over 4 m." });
+  S.tests = [{ id: "t2", name: "Geometry test", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: "2099-01-01", lessons: [{ key: "Math|9|Data|Collecting & organizing data", u: "Collecting & organizing data", unit: "Data" }], materials: ["nM"] }];
+  S.ptests = {}; save();
+  await startPracticeTest(S.tests[0]);
+  const p = window.__prompts[window.__prompts.length - 1];
+  return { prompt: /Ramp worksheet|A ramp rises 3 m/.test(p) && /"src"/.test(p), labelled: Object.values(S.ptests)[0].qs.every(q => q.src === "notes" || q.src === "course") };
+});
+check(grounded.prompt, "AI practice tests are written from the chosen notes first");
+check(grounded.labelled, "AI practice questions are labelled notes vs course knowledge");
 await page.evaluate(() => { clearInterval(timerInt); Q = null; nav("today"); });
 
 check(errs.length === 0, "no page errors" + (errs.length ? ":\n    " + errs.join("\n    ") : ""));

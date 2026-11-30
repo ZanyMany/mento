@@ -8,6 +8,7 @@ import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 import { answerCurrent } from "./answer.mjs";
+import { makeDocx } from "./docx.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const url = "file://" + path.join(root, "index.html");
@@ -174,6 +175,31 @@ await page.click('#fbConf [data-c="2"]');
 const lastEv = await page.evaluate(() => Q.lastEv);
 check(lastEv && lastEv.c === 2 && Number.isFinite(lastEv.t) && lastEv.src === "mixed", "confidence and answer time are recorded");
 await page.evaluate(() => { Q = null; openTest(S.tests[0].id); });
+
+// ---- Word documents are read in the browser ----
+const docxB64 = makeDocx(["Photosynthesis makes glucose.", "Chlorophyll & light: <key> ideas"]).toString("base64");
+const docxOut = await page.evaluate(async b64 => {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return docxText(new File([bytes], "notes.docx"));
+}, docxB64);
+check(docxOut === "Photosynthesis makes glucose.\nChlorophyll & light: <key> ideas", "Word (.docx) text is extracted: " + JSON.stringify(docxOut));
+const badDocx = await page.evaluate(async () => { try { await docxText(new File(["not a zip"], "x.docx")); return "no error"; } catch (e) { return "error"; } });
+check(badDocx === "error", "a broken .docx is rejected instead of crashing");
+
+// ---- study materials chosen for a test feed mixed practice, with source labels ----
+const matOk = await page.evaluate(() => {
+  const qs = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ k: "a", d: 2, ty: "mc", q: `From my notes question ${i}?`, a: "Right", w: ["Wrong A", "Wrong B"], why: "Because the notes say so." }));
+  S.mine.push({ id: "nMAT", subject: "Science", name: "My chemistry notes", skills: { a: { name: "Notes skill", tip: "Tip." } }, qs });
+  S.tests[0].materials = ["nMAT"]; save(); openTest(S.tests[0].id);
+  return !!document.querySelector('#tdMat .cb.on[data-id="nMAT"]');
+});
+check(matOk, "study materials can be chosen for a test");
+await page.click("#tdMix");
+await page.waitForTimeout(100);
+check(await page.evaluate(() => Q.t.qs.some(q => q.lk === "nMAT")), "mixed practice includes questions from the chosen notes");
+await answerCurrent(page, true);
+check(/^Source: /.test(await page.textContent("#fbSrc")), "each answered question says where it came from");
+await page.evaluate(() => { Q = null; S.tests[0].materials = []; save(); openTest(S.tests[0].id); });
 
 // ---- built-in lesson evidence counts toward a test containing that lesson ----
 const linked = await page.evaluate(() => {

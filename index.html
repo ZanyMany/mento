@@ -190,6 +190,7 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .mrow { display: flex; flex-direction: column; gap: 6px; font-weight: 600; line-height: 1.35 }
 .mrow select { font: 600 16px var(--body); padding: 12px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); color: var(--ink); width: 100% }
 .mrow select.right, .mrow input.right { border-color: var(--good); background: var(--good-bg) } .mrow select.wrong, .mrow input.wrong { border-color: var(--bad); background: var(--bad-bg) }
+.explain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px } .explain .cb.on { background: var(--ink); color: var(--paper) }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -501,12 +502,12 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <p class="muted small" id="scanDesc">Photos of your notes, a PDF of slides or a worksheet, or text you paste. You'll get organized notes with diagrams, plus a quiz, saved here to come back to.</p>
       <div class="srcbtns" id="srcBtns">
         <button class="srcb" id="srcPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
-        <button class="srcb" id="srcFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>PDF or file</button>
+        <button class="srcb" id="srcFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>PDF, Word or file</button>
         <button class="srcb" id="srcText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Paste text</button>
       </div>
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
-      <input type="file" id="fileIn" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,.txt,.md,audio/*" multiple hidden>
-      <input type="file" id="addIn" accept="application/pdf,image/*,text/plain,.txt,.md" multiple hidden>
+      <input type="file" id="fileIn" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,.txt,.md,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,audio/*" multiple hidden>
+      <input type="file" id="addIn" accept="application/pdf,image/*,text/plain,.txt,.md,.docx" multiple hidden>
       <textarea id="pasteIn" aria-label="Paste text" hidden maxlength="40000" placeholder="Paste typed notes, an article, or a transcript of a lecture or voice memo"></textarea>
       <div class="srclist" id="srcList" hidden></div>
       <button class="btn" id="analyzeBtn" hidden>Make my notes</button>
@@ -597,7 +598,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <p class="how" id="fbHow"></p>
       <p class="how" id="fbMore" hidden></p>
       <button class="btn" id="fbNext">Next</button>
-      <div class="fbtools"><button class="linkbtn" id="fbSimpler" hidden>Explain it more simply</button><button class="linkbtn" id="fbReport">Report a problem with this question</button></div>
+      <p class="muted small" id="fbSrc" hidden></p>
+      <div class="explain" id="fbExplain" hidden><span class="small">Explain it:</span><button class="cb" data-x="simpler">More simply</button><button class="cb" data-x="steps">Step by step</button><button class="cb" data-x="example">Another example</button><button class="cb" data-x="detail">In more detail</button></div>
+      <div class="fbtools"><button class="linkbtn" id="fbReport">Report a problem with this question</button></div>
       <div class="reportbox" id="fbReportBox" hidden><span class="small">What's wrong with it?</span>
         <div class="row"><button class="cb" data-why="wrong">The answer is wrong</button><button class="cb" data-why="unclear">It's unclear</button><button class="cb" data-why="offtopic">Not on my course</button></div></div>
     </div>
@@ -2899,13 +2902,42 @@ function icsFor(tst) {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mento//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
+// ---------- Study materials chosen for a test ----------
+const testMaterials = tst => (tst.materials || []).map(id => (S.mine || []).find(t => t.id === id)).filter(t => t && t.qs && t.qs.length);
+function materialsCard(tst) {
+  const mine = S.mine || [];
+  if (!mine.length) return `<div class="card"><span class="label">Your study materials</span><p class="muted small">Scan or paste your notes, a study guide or a worksheet in the Scan tab, then choose them here. Practice for this test will then include questions from them.</p><button class="btn ghost" id="tdScan">Add study material</button></div>`;
+  const sel = new Set(tst.materials || []);
+  return `<div class="card"><span class="label">Your study materials for this test</span>
+    <p class="muted small">Chosen materials add questions from your own notes to mixed practice and practice tests${sampler ? ", and new AI practice tests are written from them first" : ""}.</p>
+    <div class="lsel" id="tdMat">${mine.map(t => `<button class="cb${sel.has(t.id) ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${sel.has(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>`;
+}
+function wireMaterials(tst) {
+  if ($("tdScan")) $("tdScan").onclick = () => nav("scan");
+  if ($("tdMat")) $("tdMat").querySelectorAll(".cb").forEach(b => b.onclick = () => {
+    const cur = new Set(tst.materials || []), id = b.dataset.id; cur.has(id) ? cur.delete(id) : cur.add(id);
+    tst.materials = [...cur]; save(); openTest(tst.id);
+  });
+}
+
+// ---------- Where a question came from (shown after answering) ----------
+// Separates what's supported by the student's own material from course knowledge and AI-written content.
+function originOf(t) { return t.builtin || TOPICS.includes(t) ? "builtin" : (S.mine || []).includes(t) ? "notes" : "ai"; }
+function qOrigin(t, q) {
+  if (q.src === "notes") return "Source: your notes.";
+  if (q.src === "course") return "Source: course knowledge that isn't in your notes.";
+  return { builtin: "Source: Mento's built-in questions. The answer is worked out by Mento, not AI.", notes: "Source: written by AI from your notes. Report it if it doesn't match them.",
+    ai: "Source: written by AI for this lesson. Report it if something looks wrong." }[q.og || originOf(t)];
+}
+
 // ---------- Practice tests and mixed practice built from available question sets ----------
 // Questions come from each lesson's built-in or generated set, weighted toward weaker lessons.
 const ptDefaults = tst => Object.assign({ n: 15, mins: 15, lessons: tst.lessons.map(l => l.key) }, tst.pt || {});
-const ptReady = tst => tst.lessons.filter(l => lessonTopic(l.key));
+const ptReady = tst => tst.lessons.filter(l => lessonTopic(l.key)).concat(testMaterials(tst).map(t => ({ key: t.id, u: t.name })));
 function assembleMix(tst, sim) {
   const o = ptDefaults(tst);
-  const ls = tst.lessons.filter(l => o.lessons.includes(l.key)).map(l => ({ l, t: lessonTopic(l.key) })).filter(x => x.t && x.t.qs.length);
+  const ls = tst.lessons.filter(l => o.lessons.includes(l.key)).map(l => ({ l, t: lessonTopic(l.key) })).filter(x => x.t && x.t.qs.length)
+    .concat(testMaterials(tst).map(t => ({ l: { key: t.id, u: t.name }, t, mat: true })));
   if (!ls.length) return null;
   ls.forEach(x => refreshBank(x.t));
   const weight = x => { const st = stateOf(x.l.key); return st.status === "new" ? 1.3 : 1.5 - (st.current || 0.5); };
@@ -2916,7 +2948,7 @@ function assembleMix(tst, sim) {
     shuffle(x.t.qs.filter(q => !isFlagged(q))).slice(0, want[li]).forEach(q => {
       const k = `L${li}:${q.k}`, sk = x.t.skills[q.k] || { name: q.k, tip: "" };
       skills[k] = { name: `${x.l.u}: ${sk.name}`, tip: sk.tip };
-      qs.push(Object.assign({}, q, { k, lk: x.l.key, ln: x.l.u, sk: sk.name }));
+      qs.push(Object.assign({}, q, { k, lk: x.l.key, ln: x.l.u, sk: sk.name, og: q.og || originOf(x.t) }));
     });
   });
   const t = { id: `mix:${tst.id}:${Date.now().toString(36)}`, mixed: true, practice: !!sim, testId: tst.id, subject: testName(tst), name: sim ? "Practice test" : "Mixed practice", skills, qs: shuffle(qs) };
@@ -2999,6 +3031,7 @@ function openTest(id) {
         ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
     ${practiceCard(tst)}
+    ${materialsCard(tst)}
     <button class="btn soft" id="tdCal">Add study days to my calendar</button>
     <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
   $("tdCal").onclick = () => {
@@ -3009,7 +3042,7 @@ function openTest(id) {
   };
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
-  wirePractice(tst);
+  wirePractice(tst); wireMaterials(tst);
   $("tdetail").querySelectorAll(".lrow .go").forEach(b => b.onclick = () => { const l = r.lessons[Number(b.dataset.i)], ctx = ctxForKey(l.key); if (ctx && ctx.key) showHub(ctx); else if (ctx) showHub(ctx); });
   flow("tdetail");
 }
@@ -3317,7 +3350,7 @@ function answer(btn, value) {
   $("qHintRow").hidden = true;
   const last = Q.log.length >= Q.total;
   $("fbNext").textContent = last ? (Q.mode === "diag" ? (sim ? "Finish and see results" : "See my diagnosis") : "Finish") : "Next question";
-  $("fbSimpler").hidden = true; $("fbReport").hidden = false;
+  $("fbExplain").hidden = true; $("fbReport").hidden = false; $("fbSrc").hidden = true;
   $("fbConf").hidden = S.prof.askConf === false;
   $("fbConf").querySelectorAll(".cb").forEach(b => b.classList.remove("on"));
   if (sim) {
@@ -3333,28 +3366,38 @@ function answer(btn, value) {
     const listed = ty === "match" && q.why && q.pairs.every(x => q.why.toLowerCase().includes(String(x[1]).toLowerCase().slice(0, 20)));
     const key = parts && !ok && !listed ? (ty === "match" ? q.pairs.map(x => `${x[0]} → ${x[1]}`) : q.parts.map(x => `${x.q} ${x.a}${x.unit ? " " + x.unit : ""}`)).join("\n") + "\n\n" : "";
     $("fbHow").textContent = key + (q.why || Q.t.skills[q.k].tip);
-    $("fbSimpler").hidden = !sampler || ok;
+    $("fbExplain").hidden = !sampler;
+    $("fbExplain").querySelectorAll(".cb").forEach(b => { b.disabled = false; b.classList.remove("on"); });
+    $("fbSrc").textContent = qOrigin(Q.t, q); $("fbSrc").hidden = false;
   }
   $("fb").hidden = false;
   $("fb").scrollIntoView({ behavior:"smooth", block:"nearest" });
   $("fbNext").focus({ preventScroll:true });
 }
-// "Explain it more simply": one short AI follow-up, only after the student has answered.
-$("fbSimpler").onclick = async () => {
-  const q = Q.t.qs[Q.cur], picked = Q.log[Q.log.length - 1].picked, b = $("fbSimpler");
-  b.disabled = true; b.textContent = "Writing a simpler explanation…";
+// Follow-up explanations (AI), only after the student has answered and never during a practice test.
+const EXPLAIN = {
+  simpler: "Explain it more simply in 2-4 plain sentences: what they probably mixed up (if they were wrong), the idea in everyday words, and one tiny example different from the question.",
+  steps: "Show the solution as short numbered steps, one line each, using the question's own numbers. End with the answer.",
+  example: "Give ONE new worked example of the same idea with different numbers or a different situation, solved in short steps, then its answer. Don't reuse the original question.",
+  detail: "Explain the idea behind this question in more depth in 4-6 sentences: why it works, a common misconception, and how it connects to the rest of the lesson."
+};
+$("fbExplain").querySelectorAll(".cb").forEach(b => b.onclick = async () => {
+  if (!sampler || !Q) return;
+  const q = Q.t.qs[Q.cur], picked = Q.log[Q.log.length - 1].picked, kind = b.dataset.x;
+  $("fbExplain").querySelectorAll(".cb").forEach(x => x.disabled = true); b.classList.add("on");
+  $("fbMore").hidden = false; $("fbMore").textContent = "Writing…";
   try {
-    const out = await sampler.json(`A high school student answered a practice question wrong and wants a simpler explanation.
-Question: ${q.q}
+    const out = await sampler.json(`A high school student just answered a practice question and wants help understanding it.
+Question: ${q.q}${q.pairs ? "\nPairs: " + q.pairs.map(x => x.join(" = ")).join("; ") : ""}${q.parts ? "\nParts: " + q.parts.map(x => x.q + " " + x.a).join("; ") : ""}
 Correct answer: ${q.a}${q.unit ? " " + q.unit : ""}
 Student's answer: ${picked}
 Explanation they already saw: ${q.why}
-Reply with only JSON: {"simple":"2-4 plain sentences: what they probably mixed up, the idea in everyday words, and one tiny example different from the question"}
-Do not introduce facts beyond the question's topic. ${REGION_TEXT[region()].conv}`, { modelTier: "quick", cache: false });
-    $("fbMore").textContent = String(out.simple || "").slice(0, 800); $("fbMore").hidden = !out.simple; b.hidden = true;
-  } catch (e) { b.textContent = "Couldn't get a simpler explanation. Tap to try again"; }
-  b.disabled = false;
-};
+${EXPLAIN[kind]}
+Reply with only JSON: {"text":"..."}. Stay on this question's topic, use the methods taught in ${REGION_TEXT[region()].std}, and if you are not sure of something, say so rather than guess. ${REGION_TEXT[region()].conv}`, { modelTier: "quick", cache: false });
+    $("fbMore").textContent = out && out.text ? "AI-written explanation: " + String(out.text).slice(0, 1500) : "No explanation came back. Try again.";
+  } catch (e) { $("fbMore").textContent = ERR[e.code] || "Couldn't get an explanation. Try again."; }
+  $("fbExplain").querySelectorAll(".cb").forEach(x => x.disabled = false);
+});
 // "How sure were you?" A correct guess counts half; a wrong answer you were sure about flags a misconception.
 $("fbConf").querySelectorAll(".cb").forEach(b => b.onclick = () => {
   const c = Number(b.dataset.c);
@@ -3556,6 +3599,7 @@ function toTopic(o, over) {
     if (ty === "num") { out.unit = clean(q.unit, 20); if (q.check) out.check = clean(q.check, 200); }
     if (ty === "fill") out.alt = (Array.isArray(q.alt) ? q.alt : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 5);
     if (ty === "mc" && q.check) out.check = clean(q.check, 200);
+    if (q.src === "notes" || q.src === "course") out.src = q.src;
     if (q.type === "match" && Array.isArray(q.pairs)) { out.ty = "match"; out.w = []; out.pairs = q.pairs.slice(0, 6).map(x => [clean(x && x[0], 120), clean(x && x[1], 120)]); out.a = out.pairs.map(x => `${x[0]} → ${x[1]}`).join("; "); }
     if (q.type === "multi" && Array.isArray(q.parts)) { out.ty = "multi"; out.w = []; out.parts = q.parts.slice(0, 4).map(x => ({ q: clean(x && x.q, 200), a: clean(x && x.answer, 40), unit: clean(x && x.unit, 20), check: x && x.check ? clean(x.check, 200) : undefined }));
       out.a = out.parts.map(x => `${x.q}: ${x.a}`).join("; "); }
@@ -4338,10 +4382,37 @@ function renderSources() {
   const has = chips.length || SRC.paste.trim().length > 20;
   $("analyzeBtn").hidden = !has; $("scanErr").hidden = true;
 }
+// Read the text of a Word (.docx) file in the browser: it's a zip, so find word/document.xml and
+// inflate it with the built-in DecompressionStream. No library, nothing uploaded.
+async function docxText(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let e = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("not a .docx file");
+  let p = dv.getUint32(e + 16, true);
+  for (let k = 0, n = dv.getUint16(e + 10, true); k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    if (new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl)) === "word/document.xml") {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.subarray(start, start + size);
+      const xml = method === 0 ? new TextDecoder().decode(data)
+        : method === 8 ? await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()
+        : (() => { throw new Error("unsupported .docx compression"); })();
+      return xml.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error("no document text found");
+}
 function addFiles(list) {
   Array.from(list || []).forEach(f => {
     if (/^image\//.test(f.type)) SRC.images.push(f);
     else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) SRC.pdfs.push(f);
+    else if (/\.docx$/i.test(f.name) || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+      docxText(f).then(t => { SRC.texts.push({ name: f.name, text: t.slice(0, 40000) }); renderSources(); })
+        .catch(() => { $("scanErr").textContent = `${f.name} couldn't be read. Save it as a PDF or copy and paste the text instead.`; $("scanErr").hidden = false; });
+    else if (/\.doc$/i.test(f.name)) { $("scanErr").textContent = "Older .doc files can't be read. Save it as .docx or PDF, or paste the text."; $("scanErr").hidden = false; }
     else if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) f.text().then(t => { SRC.texts.push({ name:f.name, text:t.slice(0, 40000) }); renderSources(); });
     else if (/^audio\//.test(f.type) || /\.(m4a|mp3|wav|aac)$/i.test(f.name)) { $("scanErr").textContent = "Audio can't be read here yet. Paste a transcript instead (see the tip below)."; $("scanErr").hidden = false; }
   });
@@ -4524,7 +4595,10 @@ $("addIn").onchange = async e => {
   const keep = { images:SRC.images, pdfs:SRC.pdfs, texts:SRC.texts, paste:SRC.paste };
   SRC.images = []; SRC.pdfs = []; SRC.texts = []; SRC.paste = "";
   files.forEach(f => { if (/^image\//.test(f.type)) SRC.images.push(f); else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) SRC.pdfs.push(f); });
-  for (const f of files) if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) SRC.texts.push({ name:f.name, text:(await f.text()).slice(0, 40000) });
+  for (const f of files) {
+    if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) SRC.texts.push({ name:f.name, text:(await f.text()).slice(0, 40000) });
+    else if (/\.docx$/i.test(f.name)) { try { SRC.texts.push({ name:f.name, text:(await docxText(f)).slice(0, 40000) }); } catch (er) {} }
+  }
   CN.busy = "Reading the new material…"; renderCustom(); CN.ctl = new AbortController();
   try {
     const mat = await gatherMaterial($("cMsg"));
@@ -4740,7 +4814,7 @@ $("youProgress").onclick = renderProgress;
 S.ptests = S.ptests || {};
 async function startPracticeTest(test) {
   const have = S.ptests[test.id];
-  if (have && have.lessonsSig === test.lessons.map(l => l.key).join(",")) return runPractice(have);
+  if (have && have.lessonsSig === test.lessons.map(l => l.key).join(",") + "|" + (test.materials || []).join(",")) return runPractice(have);
   if (!sampler) { toast("Practice tests need generation, which isn't available here"); return; }
   $("genLabel").textContent = `${testName(test)} · ${niceDay(test.date)}`; $("genTitle").textContent = "Practice test";
   $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "practice test";
@@ -4752,11 +4826,17 @@ async function startPracticeTest(test) {
 Course: ${gLabel(test.g)}, ${test.course}. Lessons on the test: ${test.lessons.map(l => l.u).join("; ")}.
 Cover every lesson, mix easy and hard questions the way a teacher would, as taught in ${R.std}.
 Use one skill per group of related lessons (2-4 skills), named after those lessons.
+${testMaterials(test).length ? `
+The student chose their own study material for this test (below). Base questions on it first. Add a "src" field to every question: "notes" if the question and its answer are directly supported by the material, or "course" if it uses course knowledge that is not in the material. Never present course knowledge as if it were in their notes. If the material leaves out a lesson on the test, cover that lesson with "course" questions.
 
+=== Student's material ===
+${testMaterials(test).map(t => sourceText(t)).join("\n\n").slice(0, 40000)}
+=== End of material ===
+` : ""}
 ` + quizRules(Math.min(24, Math.max(12, test.lessons.length * 2 + 6)));
   try {
     const out = await sampler.json(prompt, { signal: genCtl.signal, cache: false });
-    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(","), practice: true, testId: test.id });
+    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(",") + "|" + (test.materials || []).join(","), practice: true, testId: test.id });
     S.ptests[test.id] = t; save(); runPractice(t);
   } catch (e) {
     if (e && e.code === "cancelled") return;
