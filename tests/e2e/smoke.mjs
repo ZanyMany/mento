@@ -151,6 +151,34 @@ check(/^BEGIN:VCALENDAR\r\n/.test(icsText) && /END:VCALENDAR\r\n$/.test(icsText)
 check((icsText.match(/BEGIN:VEVENT/g) || []).length >= 2 && icsText.includes("TRIGGER:PT16H"), "calendar file has study days with reminders");
 check(icsText.split("\r\n").every(l => l.length <= 75), "calendar lines are folded");
 
+// ---- practice test settings, timed practice test, mixed practice with confidence ----
+check(!(await page.isDisabled("#tdPT")) && !(await page.isDisabled("#tdMix")), "test offers a practice test and mixed practice from built-in questions");
+await page.click("#ptMore summary");
+await page.click('#ptN button[data-v="10"]');
+await page.click('#ptMins button[data-v="0"]');
+check(/10 questions · no time limit/.test(await page.textContent("#tdPT")), "practice test settings apply");
+await page.click("#tdPT");
+await page.waitForTimeout(100);
+check(await page.evaluate(() => Q && Q.t.mixed && Q.t.practice && Q.total === Q.t.qs.length && !Q.timer), "practice test assembled with the chosen length and no timer");
+const answerAll = async () => { for (let i = 0; i < 30 && await page.isVisible("#quiz"); i++) {
+  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
+  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
+  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  await page.click("#fbNext"); } };
+await answerAll();
+check(await page.isVisible("#results") && /By lesson/.test(await page.textContent("#results")), "practice test results break down by lesson");
+check(await page.evaluate(() => (S.practiceRuns[S.tests[0].id] || []).length) === 1, "practice test result is recorded for readiness");
+await page.click("#mixBack");
+await page.click("#tdMix");
+await page.waitForTimeout(100);
+const q1 = await page.evaluate(() => Q.t.qs[Q.cur]);
+if (q1.ty === "num" || q1.ty === "fill") { await page.fill("#qIn", q1.a); await page.click("#qSubmit"); } else await page.click(`#qOpts .opt[data-v="${q1.a.replace(/"/g, '\\"')}"]`);
+check(await page.isVisible("#fbConf") && /Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle")), "mixed practice shows feedback and asks how sure you were");
+await page.click('#fbConf [data-c="2"]');
+const lastEv = await page.evaluate(() => Q.lastEv);
+check(lastEv && lastEv.c === 2 && Number.isFinite(lastEv.t) && lastEv.src === "mixed", "confidence and answer time are recorded");
+await page.evaluate(() => { Q = null; openTest(S.tests[0].id); });
+
 // ---- built-in lesson evidence counts toward a test containing that lesson ----
 const linked = await page.evaluate(() => {
   const k = "Math|9|Linear relations|Equation of a line (y = mx + b)";

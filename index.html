@@ -184,6 +184,8 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .fb.neutral { background: var(--card); border-color: var(--edge) } .fb.neutral h3 { color: var(--ink) }
 .fbtools { display: flex; flex-wrap: wrap; gap: 6px 16px } .fbtools .linkbtn { font-size: 13px; color: var(--muted) }
 .reportbox { display: flex; flex-direction: column; gap: 8px } .reportbox .row { flex-wrap: wrap; gap: 8px }
+.confrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px } .confrow .row { gap: 6px; flex-wrap: wrap } .confrow .cb.on { background: var(--ink); color: var(--paper) }
+.ptset .field { margin-top: 10px } .ptset .lsel { display: flex; flex-wrap: wrap; gap: 6px }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -545,6 +547,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div class="field"><span>How you learn <span class="muted small" style="font-weight:400">(pick any)</span></span><div class="row" id="styleChips"></div></div>
       <div class="field"><span>Curriculum</span><div class="seg" data-p="region"></div></div>
       <div class="field"><span>Grade</span><div class="seg" data-p="grade"></div></div>
+      <button class="switchrow" id="askConf" role="switch" aria-checked="true"><span><b>Ask how sure I am</b><span class="muted small">After each answer, tap Guessed, Unsure or Sure. Lucky guesses count less, and confident mistakes get flagged.</span></span><span class="sw" aria-hidden="true"></span></button>
       <button class="switchrow" id="otherGrades" role="switch" aria-checked="true"><span><b>Show other grades</b><span class="muted small">Include earlier grades' lessons for review</span></span><span class="sw" aria-hidden="true"></span></button>
       <div class="field"><span>Course level</span><div class="seg" data-p="level"></div></div>
       <div class="field"><span>Your goal</span><div class="seg" data-p="goal"></div></div>
@@ -584,6 +587,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     <div class="hintrow" id="qHintRow" hidden><button class="linkbtn" id="qHint">Show a hint</button><p class="hinttext" id="qHintText" hidden></p></div>
     <div class="fb" id="fb" hidden aria-live="polite">
       <h3 id="fbTitle"></h3>
+      <div class="confrow" id="fbConf" hidden><span class="small" id="fbConfQ">How sure were you?</span>
+        <div class="row" role="group" aria-labelledby="fbConfQ"><button class="cb" data-c="0">Guessed</button><button class="cb" data-c="1">Unsure</button><button class="cb" data-c="2">Sure</button></div></div>
       <p class="trap" id="fbTrap" hidden></p>
       <p class="how" id="fbHow"></p>
       <p class="how" id="fbMore" hidden></p>
@@ -798,11 +803,11 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       T => { const b = T.nz(-9, 9), q = T.nz(-9, 9), a = b * q;
         return num(`Calculate: ${show(a)} ÷ ${p(b)}`, q, `${(a < 0) === (b < 0) ? "Same signs give a positive" : "Different signs give a negative"}: ${show(a)} ÷ ${p(b)} = ${show(q)}.`); }] },
     b: { name: "Fraction operations", tip: "To add or subtract fractions, use a common denominator, then add the numerators. To multiply, multiply tops and bottoms. Always simplify.", g: [
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * d + c * b, D = b * d, cands = [[a + c, b + d], [a + c, b * d], [N, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} + ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Common denominator ${D}: ${a}/${b} = ${a * d}/${D} and ${c}/${d} = ${c * b}/${D}. Add the numerators: ${N}/${D}${frac(N, D) !== `${N}/${D}` ? ` = ${frac(N, D)}` : ""}. Adding the tops and the bottoms separately is a common mistake.`); },
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, 8), c = T.int(1, 8);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * c, D = b * d, cands = [[a * d, b * c], [a + c, b + d], [a * c, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} × ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Multiply the numerators and the denominators: (${a} × ${c})/(${b} × ${d}) = ${N}/${D}${frac(N, D) !== `${N}/${D}` ? `, which simplifies to ${frac(N, D)}` : ""}.`); }] },
@@ -2036,7 +2041,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const MAX_EVENTS = 120;
   // How much one answer tells us. A true/false guess is right half the time, so it counts for
   // less; typed answers and written responses can't be guessed, so they count for more.
-  const TYPE_W = { tf: 0.55, mc: 0.85, match: 0.9, num: 1.1, fill: 1.05, written: 1.25 };
+  const TYPE_W = { tf: 0.55, mc: 0.85, match: 1.0, num: 1.1, fill: 1.05, multi: 1.2, written: 1.25 };
   const DIFF_W = { 1: 0.8, 2: 1, 3: 1.25 };
   const RECENCY = 0.92;            // each older answer counts 8% less than the next one
   const PRIOR_RIGHT = 1, PRIOR_WRONG = 1.5;   // pessimistic prior: one right answer is not proof
@@ -2046,7 +2051,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / DAY);
   const pct = x => Math.round(x * 100);
-  const credit = e => e.ty === "written" ? clamp(Number(e.w) || 0, 0, 1) : (e.ok ? (e.h ? 0.5 : 1) : 0);
+  // Credit for one answer. Written, matching and multi-step answers carry a partial score (w).
+  // A correct answer that needed a hint, or that the student says was a guess, counts half.
+  const credit = e => (e.ty === "written" || e.ty === "match" || e.ty === "multi") && e.w != null ? clamp(Number(e.w) || 0, 0, 1) : (e.ok ? (e.h || e.c === 0 ? 0.5 : 1) : 0);
 
   function addEvents(store, key, meta, events) {
     const rec = store[key] || (store[key] = { ev: [] });
@@ -2115,6 +2122,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       trend = { from, to, sessions: big.length, dir: to - from >= 0.1 ? "up" : from - to >= 0.1 ? "down" : "flat" };
     }
     const hintRate = ev.filter(e => e.h).length / n;
+    // Wrong answers the student was sure about point to a misconception, not a slip.
+    const confidentWrong = ev.slice(-20).filter(e => !e.ok && e.c === 2).length;
+    const secs = ev.reduce((a, e) => a + (Number(e.t) || 0), 0);
     const confidence = n < MIN_ANSWERS ? "low" : (n < 12 || distinctDays < 2) ? "medium" : "high";
 
     let status;
@@ -2125,7 +2135,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     else status = "solid";
     const LABEL = { early: "Too early to tell", fading: "Due for review", weak: "Needs work", developing: "Developing", solid: "Solid" };
     return { status, label: LABEL[status], answers: n, sessions: sess.length, days: distinctDays, mastery, current, retention, daysSince, lastAt: last,
-      confidence, recurring, skills, trend, hintRate, stability: stab };
+      confidence, recurring, skills, trend, hintRate, stability: stab, confidentWrong, secs };
   }
 
   // One plain-language sentence explaining a topic estimate.
@@ -2133,6 +2143,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     if (st.status === "new") return `You haven't practised ${name} yet.`;
     if (st.status === "early") return `Only ${st.answers} answer${st.answers === 1 ? "" : "s"} on ${name} so far, which is too few to tell how well you know it.`;
     if (st.recurring.length) { const r = st.recurring[0]; return `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.`; }
+    if (st.confidentWrong >= 2) return `You were sure about ${st.confidentWrong} answers on ${name} that turned out wrong. That usually means a misconception worth clearing up.`;
     if (st.status === "fading") return `You did well on ${name}, but it's been ${st.daysSince} days, so it's likely slipping.`;
     if (st.trend && st.trend.dir !== "flat") return `Your accuracy on ${name} went ${st.trend.dir === "up" ? "up" : "down"} from ${pct(st.trend.from)}% to ${pct(st.trend.to)}% over your last ${st.trend.sessions} sessions.`;
     if (st.status === "solid") return `${name} looks solid across ${st.sessions} session${st.sessions === 1 ? "" : "s"} on ${st.days} different day${st.days === 1 ? "" : "s"}.`;
@@ -2182,6 +2193,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     if (weakest && weakest.st.current < 0.6) reasons.push({ tone: "bad", text: `${weakest.name} is your weakest lesson (about ${pct(weakest.st.current)}% on recent practice).` });
     const rec = L.find(l => l.st.recurring.length);
     if (rec) { const r = rec.st.recurring[0]; reasons.push({ tone: "warn", text: `In ${rec.name}, you've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.` }); }
+    const sureWrong = L.reduce((a, l) => a + (l.st.confidentWrong || 0), 0);
+    if (sureWrong >= 2) reasons.push({ tone: "warn", text: `${sureWrong} recent wrong answers were ones you felt sure about. Read those explanations closely.` });
     if (stale.length) reasons.push({ tone: "warn", text: `You haven't practised ${names(stale)} in a week or more.` });
     if (hintRate >= 0.25 && allEv.length >= 8) reasons.push({ tone: "warn", text: `You used hints on ${pct(hintRate)}% of answers. On the test there are none, so try a few without.` });
     if (practiceAcc !== null) reasons.push({ tone: practiceAcc >= 0.7 ? "good" : "warn", text: `Last practice test: ${practice.got}/${practice.n}.` });
@@ -2215,6 +2228,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
         priority: base * urgency * (doneToday ? 0.45 : 1) });
       if (st.status === "new") { if (onTest) push("diagnose", 1.0, `${it.name} is on ${tn} (${when}) and you haven't practised it yet.`); return; }
       if (st.recurring.length) { const r = st.recurring[0]; push("mistakes", 1.1, `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries. Practise it with new questions.`); }
+      else if (st.confidentWrong >= 2) push("practice", 1.05, `You were sure about ${st.confidentWrong} answers on ${it.name} that were wrong, which suggests a misconception. Practise it and read the explanations.`);
       if (st.status === "weak") push("practice", 1.0, `Your recent answers on ${it.name} put you at about ${pct(st.current)}%${onTest ? `, and it's on ${tn} ${when}` : ""}.`);
       else if (st.status === "early") push("practice", 0.8, `You've only answered ${st.answers} question${st.answers === 1 ? "" : "s"} on ${it.name}. A few more will show where you stand.`);
       else if (st.status === "fading") push("review", 0.85, `You were doing well on ${it.name}, but it's been ${st.daysSince} days. A quick review keeps it from slipping.`);
@@ -2318,7 +2332,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const subjectOf = (key, rec) => /\|/.test(key) ? key.replace(/^US:/, "").split("|")[0] : String((rec && rec.subject) || "Your notes").split(" · ")[0];
   function stat(list) {
     return { answers: list.length, sessions: new Set(list.map(e => e.sid || e.at)).size, days: new Set(list.map(e => dayStart(e.at))).size,
-      acc: list.length ? list.reduce((a, e) => a + credit(e), 0) / list.length : null };
+      acc: list.length ? list.reduce((a, e) => a + credit(e), 0) / list.length : null, mins: Math.round(list.reduce((a, e) => a + (Number(e.t) || 0), 0) / 60) };
   }
   function progress(store, now = Date.now()) {
     const all = Object.entries(store || {}).filter(([k]) => !/^test:/.test(k)).map(([key, rec]) => ({ key, name: rec.name || key, subject: subjectOf(key, rec),
@@ -2716,7 +2730,8 @@ function bankNotes(t) {
   return { builtin: true, v: NOTES_V, summary: `The key ideas for ${t.name}, written for Mento's built-in practice. Every question in this lesson's quizzes uses one of these.`,
     points: Object.values(t.skills).map(k => ({ level: "core", title: k.name, bullets: k.tip.split(/(?<=\.)\s+/).filter(Boolean) })) };
 }
-const topicById = id => (typeof id === "string" && id.startsWith("b:") ? bankTopic(id.slice(2)) : null) || TOPICS.find(t => t.id === id) || (S.mine || []).find(t => t.id === id) || Object.values(S.gen || {}).find(t => t.id === id) || Object.values(S.ptests || {}).find(t => t.id === id);
+const MIXC = {};      // mixed practice sets, in memory only
+const topicById = id => (typeof id === "string" && id.startsWith("mix:") ? MIXC[id] : null) || (typeof id === "string" && id.startsWith("b:") ? bankTopic(id.slice(2)) : null) || TOPICS.find(t => t.id === id) || (S.mine || []).find(t => t.id === id) || Object.values(S.gen || {}).find(t => t.id === id) || Object.values(S.ptests || {}).find(t => t.id === id);
 const status = s => s >= .75 ? "solid" : s >= .4 ? "shaky" : "missing";
 const statusWord = { solid:"Got it", shaky:"Shaky", missing:"Not yet" };
 const statusColor = { solid:"var(--good)", shaky:"var(--warn)", missing:"var(--bad)" };
@@ -2769,9 +2784,14 @@ function recordAnswer(t, q, ok, extra = {}) {
     const l = tst && tst.lessons.find(x => { const m = MentoEngine.normText(x.u); return m && (m === n || n.includes(m) || m.includes(n)); });
     if (l) { key = l.key; name = l.u; }
   }
-  if (!key) return;
-  MentoEngine.addEvents(S.mastery, key, { name, subject: t.subject }, [{ at: Date.now(), sid: (Q && Q.sid) || Date.now(), s: skill, d: q.d || 2, ok: !!ok,
-    ty: q.ty || "mc", h: !!extra.h, src: Q && Q.mode === "drill" ? "drill" : t.practice ? "practice" : Q && Q.isReview ? "review" : "quiz", fp: MentoEngine.fingerprint(q) }]);
+  if (q.lk) { key = q.lk; name = q.ln; }          // mixed practice: credit the lesson the question came from
+  if (!key) return null;
+  const ev = { at: Date.now(), sid: (Q && Q.sid) || Date.now(), s: q.sk || skill, d: q.d || 2, ok: !!ok, ty: q.ty || "mc", h: !!extra.h,
+    src: Q && Q.mode === "drill" ? "drill" : t.practice ? "practice" : t.mixed ? "mixed" : Q && Q.isReview ? "review" : "quiz", fp: MentoEngine.fingerprint(q) };
+  if (extra.w != null) ev.w = extra.w;
+  if (extra.t != null) ev.t = extra.t;
+  MentoEngine.addEvents(S.mastery, key, { name, subject: t.subject }, [ev]);
+  return ev;
 }
 function testReadiness(tst) {
   return MentoEngine.readiness(tst.lessons.map(l => ({ key: l.key, name: l.u, rec: S.mastery[l.key] })), { practice: (S.practiceRuns || {})[tst.id] });
@@ -2822,6 +2842,85 @@ function icsFor(tst) {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mento//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
+// ---------- Practice tests and mixed practice built from available question sets ----------
+// Questions come from each lesson's built-in or generated set, weighted toward weaker lessons.
+const ptDefaults = tst => Object.assign({ n: 15, mins: 15, lessons: tst.lessons.map(l => l.key) }, tst.pt || {});
+const ptReady = tst => tst.lessons.filter(l => lessonTopic(l.key));
+function assembleMix(tst, sim) {
+  const o = ptDefaults(tst);
+  const ls = tst.lessons.filter(l => o.lessons.includes(l.key)).map(l => ({ l, t: lessonTopic(l.key) })).filter(x => x.t && x.t.qs.length);
+  if (!ls.length) return null;
+  ls.forEach(x => refreshBank(x.t));
+  const weight = x => { const st = stateOf(x.l.key); return st.status === "new" ? 1.3 : 1.5 - (st.current || 0.5); };
+  const W = ls.reduce((a, x) => a + weight(x), 0), n = Math.max(ls.length, Number(o.n) || 15);
+  const want = ls.map(x => Math.max(1, Math.round(n * weight(x) / W)));
+  const skills = {}, qs = [];
+  ls.forEach((x, li) => {
+    shuffle(x.t.qs.filter(q => !isFlagged(q))).slice(0, want[li]).forEach(q => {
+      const k = `L${li}:${q.k}`, sk = x.t.skills[q.k] || { name: q.k, tip: "" };
+      skills[k] = { name: `${x.l.u}: ${sk.name}`, tip: sk.tip };
+      qs.push(Object.assign({}, q, { k, lk: x.l.key, ln: x.l.u, sk: sk.name }));
+    });
+  });
+  const t = { id: `mix:${tst.id}:${Date.now().toString(36)}`, mixed: true, practice: !!sim, testId: tst.id, subject: testName(tst), name: sim ? "Practice test" : "Mixed practice", skills, qs: shuffle(qs) };
+  MIXC[t.id] = t;
+  return t;
+}
+function runMix(tst, sim) {
+  const t = assembleMix(tst, sim);
+  if (!t) { if (sim && sampler) return startPracticeTest(tst); return toast("None of the chosen lessons have questions yet"); }
+  nextQuizLen = t.qs.length; startDiag(t.id);
+  const mins = Number(ptDefaults(tst).mins) || 0;
+  if (sim && mins) { Q.timer = { end: Date.now() + mins * 60000 }; tickTimer(); }
+}
+function renderMixResults(t, log) {
+  const tst = (S.tests || []).find(x => x.id === t.testId), right = log.filter(l => l.ok && !l.void).length, n = log.filter(l => !l.void).length;
+  const per = {};
+  log.forEach(l => { if (l.void) return; const q = t.qs[l.qi], k = q.lk; (per[k] = per[k] || { name: q.ln, n: 0, got: 0 }); per[k].n++; if (l.ok) per[k].got++; });
+  $("results").innerHTML = `
+    <span class="label">${esc(t.subject)} · ${esc(t.name)}</span>
+    <div class="big">${right}<span class="muted" style="font-size:.5em">/${n}</span></div>
+    <h2>${right / Math.max(1, n) >= 0.8 ? "Strong result. Keep it fresh before the test." : right / Math.max(1, n) >= 0.6 ? "Getting there. Focus on the lessons below that slipped." : "This shows where to focus next."}</h2>
+    <div class="card"><span class="label">By lesson</span>${Object.entries(per).map(([k, v]) => { const st = stateOf(k);
+      return `<div class="lrow"><span class="n">${esc(v.name)}</span><span class="acts"><span class="pill ${PILL[st.status]}">${esc(SHORT[st.status])}</span><b>${v.got}/${v.n}</b></span><p>${esc(MentoEngine.explainTopic(v.name, st))}</p></div>`; }).join("")}</div>
+    ${missedHTML(t, log)}
+    <p class="muted small">This is practice in Mento, not a prediction of your mark.</p>
+    ${tst ? `<button class="btn" id="mixBack">Back to ${esc(testName(tst))}</button>` : ""}
+    <button class="btn ghost" id="homeBtn">Back to today</button>`;
+  if ($("mixBack")) $("mixBack").onclick = () => openTest(tst.id);
+  $("homeBtn").onclick = () => nav("today");
+  if (t.practice) { const d = $("results").querySelector("details.more"); if (d) d.open = true; }
+  flow("results");
+}
+function practiceCard(tst) {
+  const o = ptDefaults(tst), ready = ptReady(tst), chosen = ready.filter(l => o.lessons.includes(l.key));
+  const can = chosen.length || sampler;
+  const note = !ready.length ? (sampler ? "Questions will be written for this test when you start." : "None of these lessons have built-in questions, and AI isn't connected here.")
+    : ready.length < tst.lessons.length ? `${ready.length} of ${tst.lessons.length} lessons have questions ready; the others are left out.` : "Questions come from every lesson, with more from the ones you're weakest on.";
+  const seg = (id, vals, cur, lab) => `<div class="seg" id="${id}">${vals.map(v => `<button class="${String(cur) === String(v) ? "on" : ""}" data-v="${v}">${esc(lab(v))}</button>`).join("")}</div>`;
+  return `<div class="card ptset"><span class="label">Practise for this test</span>
+    <p class="muted small">${esc(note)}</p>
+    <button class="btn" id="tdPT" ${can ? "" : "disabled"}>Practice test · ${o.n} questions · ${Number(o.mins) ? o.mins + " min" : "no time limit"}</button>
+    <button class="btn soft" id="tdMix" ${chosen.length ? "" : "disabled"}>Mixed practice with feedback</button>
+    <details class="more" id="ptMore"><summary>Practice test settings</summary>
+      <div class="field"><span>Questions</span>${seg("ptN", [10, 15, 20, 25], o.n, v => v)}</div>
+      <div class="field"><span>Time limit</span>${seg("ptMins", [0, 10, 20, 30, 45, 60], o.mins, v => v ? v + " min" : "None")}</div>
+      <div class="field"><span>Lessons to include</span><div class="lsel">${tst.lessons.map(l => `<button class="cb${o.lessons.includes(l.key) ? " on" : ""}" data-k="${esc(l.key)}" aria-pressed="${o.lessons.includes(l.key)}"${lessonTopic(l.key) ? "" : " disabled title=\"No questions yet\""}>${esc(l.u)}</button>`).join("")}</div></div>
+      <p class="muted small">Practice tests don't show hints or answers until the end, like the real thing.</p>
+    </details></div>`;
+}
+function wirePractice(tst) {
+  const setPt = patch => { tst.pt = Object.assign(ptDefaults(tst), patch); save(); const open = $("ptMore").open; openTest(tst.id); $("ptMore").open = open; };
+  $("tdPT").onclick = () => runMix(tst, true);
+  $("tdMix").onclick = () => runMix(tst, false);
+  $("ptN").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ n: Number(b.dataset.v) }));
+  $("ptMins").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ mins: Number(b.dataset.v) }));
+  $("ptMore").querySelectorAll(".lsel .cb").forEach(b => b.onclick = () => {
+    const cur = ptDefaults(tst).lessons, k = b.dataset.k, next = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
+    if (next.length) setPt({ lessons: next });
+  });
+}
+
 // ---------- Test detail: preparation estimate ----------
 let tdId = null;
 function openTest(id) {
@@ -2829,7 +2928,7 @@ function openTest(id) {
   tdId = id;
   const r = testReadiness(tst), du = daysUntil(tst.date);
   const when = du === 0 ? "today" : du === 1 ? "tomorrow" : du > 1 ? `in ${du} days` : "already passed";
-  const canPT = !!(sampler || (S.ptests[tst.id] && S.ptests[tst.id].lessonsSig === tst.lessons.map(l => l.key).join(",")));
+
   $("tdetail").innerHTML = `
     <div class="row"><button class="x" id="tdBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">${esc(tst.course || tst.sj)}</span></div>
     <div><h1>${esc(testName(tst))}</h1><p class="muted" style="margin-top:6px">${esc(niceDay(tst.date))} · ${esc(when)} · ${tst.lessons.length} lesson${tst.lessons.length === 1 ? "" : "s"}</p></div>
@@ -2842,7 +2941,7 @@ function openTest(id) {
         ${canPractise(l.key) ? `<button class="go cb" data-i="${i}">Practise</button>` : ""}</span>
         ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
-    ${canPT ? `<button class="btn" id="tdPT">Take a timed practice test</button>` : ""}
+    ${practiceCard(tst)}
     <button class="btn soft" id="tdCal">Add study days to my calendar</button>
     <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
   $("tdCal").onclick = () => {
@@ -2853,7 +2952,7 @@ function openTest(id) {
   };
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
-  if ($("tdPT")) $("tdPT").onclick = () => startPracticeTest(tst);
+  wirePractice(tst);
   $("tdetail").querySelectorAll(".lrow .go").forEach(b => b.onclick = () => { const l = r.lessons[Number(b.dataset.i)], ctx = ctxForKey(l.key); if (ctx && ctx.key) showHub(ctx); else if (ctx) showHub(ctx); });
   flow("tdetail");
 }
@@ -2982,6 +3081,7 @@ function renderYou() {
   });
   $("pInterests").value = S.prof.interests || ""; $("pFocus").value = S.prof.focus || "";
   $("otherGrades").setAttribute("aria-checked", String(showOther()));
+  $("askConf").setAttribute("aria-checked", String(S.prof.askConf !== false));
   $("persSum").textContent = `${S.prof.region === "US" ? "US" : "Ontario"} · Grade ${S.prof.grade} · ${S.prof.level} · ${S.prof.diff} · ${S.prof.length} questions`;
   $("themeSeg").innerHTML = ["Auto","Light","Dark"].map(v => `<button class="${(S.theme||"Auto")===v?"on":""}" data-v="${v}">${v}</button>`).join("");
   $("themeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.theme = b.dataset.v; save(); applyTheme(); renderYou(); });
@@ -2995,6 +3095,7 @@ function renderYou() {
     if (l.includes(id)) { if (l.length > 1) l.splice(l.indexOf(id), 1); } else l.push(id); save(); renderYou(); toast("Saved"); });
 }
 $("retakeOb").onclick = () => startOnboard();
+$("askConf").onclick = () => { S.prof.askConf = S.prof.askConf === false; save(); renderYou(); toast(S.prof.askConf === false ? "Won't ask how sure you are" : "Will ask how sure you are"); };
 $("otherGrades").onclick = () => { S.prof.otherGrades = !showOther(); save(); renderYou(); toast(showOther() ? "Showing earlier grades too" : `Showing Grade ${S.prof.grade} only`); };
 $("pInterests").onchange = e => { S.prof.interests = e.target.value.trim(); save(); toast("Saved"); };
 $("pFocus").onchange = e => { S.prof.focus = e.target.value.trim(); save(); toast("Saved"); };
@@ -3080,10 +3181,10 @@ function nextQ() {
   if (n >= Q.total) return Q.mode === "diag" ? finishDiag() : Q.mode === "mistakes" ? finishMistakes() : finishDrill();
   const qi = Q.mode === "diag" ? Q.next : Q.order[n];
   if (Q.used) Q.used.add(qi);
-  Q.cur = qi; Q.hinted = false;
+  Q.cur = qi; Q.hinted = false; Q.qStart = Date.now();
   const q = Q.t.qs[qi], ty = q.ty || "mc";
   $("fb").hidden = true; $("fbTrap").hidden = true; $("fbMore").hidden = true; $("fbReportBox").hidden = true;
-  $("qMeta").textContent = Q.mode === "diag" ? `${Q.t.name}` : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
+  $("qMeta").textContent = Q.mode === "diag" ? (Q.t.mixed ? q.ln : `${Q.t.name}`) : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
   $("qCount").textContent = `${n+1}/${Q.total}`;
   $("qBar").style.width = `${n / Q.total * 100}%`;
   $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join("");
@@ -3123,8 +3224,9 @@ function answer(btn, value) {
     if (sim) { if (b === btn) b.classList.add("picked"); return; }
     if (b.dataset.v === q.a) b.classList.add("right"); else if (b !== btn) b.classList.add("dim"); });
   if (!ok && btn && !sim) btn.classList.add("wrong");
+  const secs = Math.round(Math.min(180, (Date.now() - (Q.qStart || Date.now())) / 1000));   // capped so a phone left on the table doesn't count
   Q.log.push({ qi:Q.cur, ok, picked:value, h:Q.hinted });
-  recordAnswer(Q.t, q, ok, { h: Q.hinted });
+  Q.lastEv = recordAnswer(Q.t, q, ok, { h: Q.hinted, t: secs });
   S.stats.answered++; save();
   if (Q.mode === "diag") Q.target = Math.max(1, Math.min(3, Q.target + (ok ? 1 : -1)));
   $("qBar").style.width = `${Q.log.length / Q.total * 100}%`;
@@ -3132,6 +3234,8 @@ function answer(btn, value) {
   const last = Q.log.length >= Q.total;
   $("fbNext").textContent = last ? (Q.mode === "diag" ? (sim ? "Finish and see results" : "See my diagnosis") : "Finish") : "Next question";
   $("fbSimpler").hidden = true; $("fbReport").hidden = false;
+  $("fbConf").hidden = S.prof.askConf === false;
+  $("fbConf").querySelectorAll(".cb").forEach(b => b.classList.remove("on"));
   if (sim) {
     // Test simulation: record the answer, reveal nothing until the end.
     $("fb").className = "fb neutral"; $("fbTitle").textContent = "Answer saved";
@@ -3165,6 +3269,12 @@ Do not introduce facts beyond the question's topic. ${REGION_TEXT[region()].conv
   } catch (e) { b.textContent = "Couldn't get a simpler explanation. Tap to try again"; }
   b.disabled = false;
 };
+// "How sure were you?" A correct guess counts half; a wrong answer you were sure about flags a misconception.
+$("fbConf").querySelectorAll(".cb").forEach(b => b.onclick = () => {
+  const c = Number(b.dataset.c);
+  if (Q && Q.lastEv) { Q.lastEv.c = c; save(); }
+  $("fbConf").querySelectorAll(".cb").forEach(x => x.classList.toggle("on", x === b));
+});
 // Reporting: the question is hidden from future quizzes and this answer stops counting.
 $("fbReport").onclick = () => { $("fbReportBox").hidden = false; $("fbReport").hidden = true; };
 $("fbReportBox").querySelectorAll("[data-why]").forEach(b => b.onclick = () => {
@@ -3213,6 +3323,8 @@ function finishDiag() {
   const before = isReview && S.plans[t.id] ? avg(Object.values(S.plans[t.id].scores)) : null;
   if (log.length >= 3) bumpStreak();
   S.stats.quizzes++;
+  if (t.mixed) { if (t.practice && t.testId) { S.practiceRuns = S.practiceRuns || {}; (S.practiceRuns[t.testId] = S.practiceRuns[t.testId] || []).push({ n: log.length, got: log.filter(l => l.ok).length, at: Date.now() }); S.practiceRuns[t.testId] = S.practiceRuns[t.testId].slice(-10); }
+    save(); return renderMixResults(t, log); }
   if (t.practice && t.testId) { S.practiceRuns = S.practiceRuns || {}; (S.practiceRuns[t.testId] = S.practiceRuns[t.testId] || []).push({ n: log.length, got: log.filter(l => l.ok).length, at: Date.now() }); S.practiceRuns[t.testId] = S.practiceRuns[t.testId].slice(-10); }
   S.plans[t.id] = { scores, days: buildPlan(scores), created: new Date().toISOString() };
   S.active = t.id; if (t.key) markTask("quiz", t.key);
@@ -3827,7 +3939,7 @@ function runTask(t) {
   if (t.type === "notes" || t.type === "study") return openNotes(planCtx(t.test, t));
   if (t.type === "quiz") return planQuiz(planCtx(t.test, t), null);
   if (t.type === "quick") { const nx = t.items.find(x => !S.planDone[x.id]); if (nx) return planQuiz(planCtx(t.test, nx), 5); return; }
-  if (t.type === "review") return startPracticeTest(t.test);
+  if (t.type === "review") return ptReady(t.test).length ? runMix(t.test, true) : startPracticeTest(t.test);
   const w = weakestOf(t.test); if (w) showHub(planCtx(t.test, w));
 }
 function dueChip(du) { const cls = du <= 2 ? "hot" : du <= 6 ? "soon" : ""; return `<span class="due ${cls}">${du === 0 ? "Today" : du === 1 ? "Tomorrow" : du + " days"}</span>`; }
@@ -4509,6 +4621,7 @@ function renderProgress() {
     $("pgStart").onclick = () => nav("lessons");
   } else {
     const wk = w.answers ? `${w.answers} question${w.answers === 1 ? "" : "s"} in ${w.sessions} session${w.sessions === 1 ? "" : "s"} on ${w.days} day${w.days === 1 ? "" : "s"}` : "No practice yet this week";
+    const tm = w.mins ? ` About ${w.mins} minute${w.mins === 1 ? "" : "s"} of practice this week${pw.mins ? `, ${pw.mins} last week` : ""}.` : "";
     const cmp = pw.answers ? `Last week: ${pw.answers} question${pw.answers === 1 ? "" : "s"} on ${pw.days} day${pw.days === 1 ? "" : "s"}.` : "";
     const accCmp = w.answers >= 5 && pw.answers >= 5 ? ` Accuracy ${pctTxt(w.acc)} this week, ${pctTxt(pw.acc)} last week.` : w.answers >= 5 ? ` Accuracy this week: ${pctTxt(w.acc)}.` : "";
     const subj = P.subjects.map(sb => {
@@ -4519,7 +4632,7 @@ function renderProgress() {
         <span class="meter"><i style="width:${Math.max(4, a * 100)}%;background:${statusColor[status(a)]}"></i></span><p>${esc(line)}</p></div>`; }).join("");
     $("progress").innerHTML = `${back}<h1>Your progress</h1>
       <p class="muted">Everything here comes from your practice in Mento. It shows how your practice is going, not your school marks.</p>
-      <div class="card"><span class="label">This week</span><p class="pgbig">${esc(wk)}</p><p class="muted small">${esc(cmp + accCmp)}</p></div>
+      <div class="card"><span class="label">This week</span><p class="pgbig">${esc(wk)}</p><p class="muted small">${esc(cmp + accCmp + tm)}</p></div>
       ${P.improving.length ? `<div class="card"><span class="label">Improving</span>${P.improving.slice(0, 4).map(row).join("")}</div>` : ""}
       ${P.attention.length ? `<div class="card"><span class="label">Needs attention</span>${P.attention.slice(0, 4).map(row).join("")}</div>` : ""}
       <div class="card"><span class="label">By subject</span>${subj}</div>

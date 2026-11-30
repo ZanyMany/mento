@@ -221,3 +221,25 @@ test("dueForReview: fading or neglected weak topics, not fresh ones", () => {
   };
   assert.deepEqual([...E.dueForReview(store, NOW).map(t => t.name)].sort(), ["Old", "Weak"]);
 });
+
+test("a correct answer the student calls a guess counts half; sure-but-wrong answers are flagged", () => {
+  const plain = E.topicState(rec(session(0, "111111")), NOW);
+  const guessed = E.topicState({ ev: session(0, "111111").map(e => Object.assign(e, { c: 0 })) }, NOW);
+  assert.ok(guessed.mastery < plain.mastery);
+  const sure = E.topicState({ ev: [...session(1, "11111"), ...session(0, "00111").map((e, i) => Object.assign(e, { c: 2 }))] }, NOW);
+  assert.equal(sure.confidentWrong, 2);
+  assert.match(E.explainTopic("Slope", sure), /sure about 2 answers on Slope that turned out wrong/);
+  const out = E.recommend([{ key: "s", name: "Slope", rec: { ev: sure.answers ? [...session(1, "11111"), ...session(0, "00111").map(e => Object.assign(e, { c: 2 }))] : [] } }], NOW);
+  assert.ok(out.some(r => /misconception/.test(r.reason)));
+});
+
+test("partial credit for matching and multi-step answers", () => {
+  const ev = [0.5, 0.5, 0.5, 0.5, 0.5].map((w, i) => ({ at: NOW - i, sid: 1, s: "A", d: 2, ok: false, w, ty: "multi" }));
+  const st = E.topicState({ ev }, NOW);
+  assert.ok(st.mastery > 0.3 && st.mastery < 0.6, String(st.mastery));
+});
+
+test("study time adds up from answer times", () => {
+  const ev = session(0, "11111").map(e => Object.assign(e, { t: 60 }));
+  assert.equal(E.progress({ k: { name: "K", ev } }, NOW).week.mins, 5);
+});

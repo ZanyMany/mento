@@ -14,11 +14,11 @@
       T => { const b = T.nz(-9, 9), q = T.nz(-9, 9), a = b * q;
         return num(`Calculate: ${show(a)} ÷ ${p(b)}`, q, `${(a < 0) === (b < 0) ? "Same signs give a positive" : "Different signs give a negative"}: ${show(a)} ÷ ${p(b)} = ${show(q)}.`); }] },
     b: { name: "Fraction operations", tip: "To add or subtract fractions, use a common denominator, then add the numerators. To multiply, multiply tops and bottoms. Always simplify.", g: [
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * d + c * b, D = b * d, cands = [[a + c, b + d], [a + c, b * d], [N, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} + ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Common denominator ${D}: ${a}/${b} = ${a * d}/${D} and ${c}/${d} = ${c * b}/${D}. Add the numerators: ${N}/${D}${frac(N, D) !== `${N}/${D}` ? ` = ${frac(N, D)}` : ""}. Adding the tops and the bottoms separately is a common mistake.`); },
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, 8), c = T.int(1, 8);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * c, D = b * d, cands = [[a * d, b * c], [a + c, b + d], [a * c, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} × ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Multiply the numerators and the denominators: (${a} × ${c})/(${b} × ${d}) = ${N}/${D}${frac(N, D) !== `${N}/${D}` ? `, which simplifies to ${frac(N, D)}` : ""}.`); }] },
