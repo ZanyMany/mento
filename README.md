@@ -52,4 +52,4 @@ npm run test:e2e    # browser tests with Playwright/Chromium (includes an offlin
 
 All data stays in the student's browser (`localStorage`). There are no accounts or analytics. AI prompts include grade, course, the lesson, and any interests or struggles the student chose to enter, but never a name or email. Students can download and restore a backup from the You tab.
 
-Mento isn't affiliated with the Ontario Ministry of Education. Course codes have been verified against the Ministry's site; strand-level checks are partly done (see `docs/CURRICULUM.md`).
+Mento isn't affiliated with the Ontario Ministry of Education. Course codes and strands for all 30 Ontario courses have been checked against Ministry sources (see `docs/CURRICULUM.md`).

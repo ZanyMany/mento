@@ -1,38 +1,50 @@
 # Curriculum verification
 
-Mento isn't affiliated with the Ontario Ministry of Education. This file records what has been checked against the Ministry's site, and what hasn't.
+Mento isn't affiliated with the Ontario Ministry of Education. This file records what has been checked against Ministry sources, and what hasn't.
 
-**Source:** Curriculum and Resources, https://www.dcp.edu.gov.on.ca/en/curriculum, checked 2026-11-30.
+**Checked:** 2026-11-30.
 
-The site's pages embed the course list, plus the Ministry's "Key changes" and parent-guide summaries for some courses. Strand-by-strand expectations load from a separate host (`api.dcp.edu.gov.on.ca`) that this environment doesn't allow, so they weren't checked.
+**Sources:**
+- The Ministry's Curriculum and Resources site (`www.dcp.edu.gov.on.ca`) and its content API (`ws.api.dcp.edu.gov.on.ca`).
+- For courses the site only offers as PDFs, the Ministry curriculum documents on `www.edu.gov.on.ca`: `math910curr.pdf` (2005), `math1112currb.pdf` (2007) and `2015cws11and12.pdf`.
 
-## Verified
+The official strand titles are saved in `tests/fixtures/ministry-strands.json` (titles only).
 
-### Course codes and names
+## What the tests enforce
 
-All 31 Ontario course codes in Mento's catalogue exist on the Ministry site with matching names: MTH1W, MPM2D, MCR3U, MHF4U, MCV4U, MDM4U, SNC1W, SNC2D, SBI3U, SBI4U, SCH3U, SCH4U, SPH3U, SPH4U, ENL1W, ENG2D, ENG3U, ENG4U, CHC2D, CHW3M, CHY4U, CGC1W, CHV2O, GLC2O, FSF1D, FSF2D, FSF3U, FSF4U, ICS3U, ICS4U.
+`tests/unit/curriculum.test.mjs` fails if:
+- a course code isn't one confirmed on the Ministry site;
+- a catalogue course has no Ministry strands on file;
+- a unit's strand label doesn't name one of its course's Ministry strands.
 
-`tests/unit/curriculum.test.mjs` fails if a code is added that isn't on this list.
+## Results
 
-### Strand names, and what changed in Mento
+All **30 Ontario courses** in the catalogue were checked: every course code, and every course's strand titles.
 
-| Course | Strands (Ministry) | Change in Mento |
+| Course | Ministry version | Result |
 |---|---|---|
-| SNC1W Science 9 (2022) | A: STEM Skills, Careers, and Connections · B: Biology · C: Chemistry · D: Physics · E: Earth and Space Science | Strand labels corrected. Added a "STEM skills" unit for Strand A, which was missing. Existing units match the topics in the Ministry's summary. |
-| ENL1W English 9 (2023) | A: Literacy Connections and Applications · B: Foundations of Language · C: Comprehension · D: Composition | Strand labels corrected. Added a "Foundations of language" unit for Strand B, which was missing. |
-| CGC1W Geography 9 (2024) | A: Geographic Inquiry and Skill Development · B: Physical Geography and Physical Processes in Canada · C: Managing Canada's Resources and Industries · D: Changing Populations · E: Liveable Communities | **Fixed:** the app used "Interactions in the natural environment", a strand from the old course. |
-| CHV2O Civics 10 (2022) | A: Political Inquiry and Skill Development · B: Civic Awareness · C: Civic Engagement, Service and Action | Added lessons for topics in the Ministry's summary: budgets, foreign influence on democracy, commemoration, and volunteering. |
-| GLC2O Career Studies 10 (2024) | A: Developing the Skills, Strategies, and Habits Needed to Succeed · B: Exploring and Preparing for the World of Work · C: Planning and Financial Management to Help Meet Postsecondary Goals | Added lessons for mental health and getting support, adapting to change, high-growth industries, and paying for postsecondary. |
+| MTH1W Math 9 | 2021 | Units match strands B–F. Labels corrected. Added "Mathematical modelling" (D2), which was missing. |
+| MPM2D Math 10 | 2005 | Units match Quadratic Relations, Analytic Geometry (including linear systems and circles) and Trigonometry (including the sine and cosine laws). Labels corrected. |
+| SNC1W Science 9 | 2022 | Labels corrected. Added the missing Strand A unit (STEM skills). |
+| SNC2D Science 10 | 2008 | Units match strands B–E. Labels corrected. Added a Strand A unit (investigation skills and careers). |
+| ENL1W English 9 | 2023 | Labels corrected. Added the missing Strand B unit (Foundations of Language). |
+| ENG2D / ENG3U / ENG4U | 2007 | Labels corrected to Oral Communication, Reading and Literature Studies, Writing, and Media Studies. |
+| **CHC2D History 10** | **2026, new this school year** | The new course keeps the same four time-period strands Mento uses, so the structure matches. Added the Strand A unit (historical inquiry and the historical thinking concepts). The notice in Lessons now says the units follow the new strands, but lesson topics may differ from a student's class. |
+| CGC1W Geography 9 | 2024 | **Fixed** a strand label taken from the old course. |
+| CHV2O Civics 10 | 2022 | Added lessons for topics in the Ministry summary. |
+| GLC2O Careers 10 | 2024 | Added lessons for topics in the Ministry summary. |
+| MCR3U, MHF4U, MCV4U | 2007 | Units match the strands. |
+| MDM4U | 2007 | Units match. Added the culminating investigation (strand E), which was missing. |
+| SBI3U/4U, SCH3U/4U, SPH3U/4U | 2008 | Content units match strands B–F exactly. Strand A (investigation skills) is taught throughout and has no separate unit here. |
+| CHW3M History 11 | 2015 | The Ministry organizes this course by theme, not era. Labels corrected. Added a "Decline & legacy" unit for strands D and E, which were missing. |
+| CHY4U History 12 | 2015 | Units match strands B–E. Labels corrected. |
+| FSF1D–FSF4U Core French | 2014 | The strands are Listening, Speaking, Reading and Writing. Labels corrected; grammar is labelled as conventions taught within Speaking and Writing. |
+| ICS3U, ICS4U | 2008 | Units match the strands. |
 
-Existing unit names were kept, because saved progress is keyed by unit and lesson. Only strand labels changed and lessons were added.
+Existing unit names were kept, because saved progress is keyed by unit and lesson. Only strand labels changed and lessons or units were added.
 
-## Known gaps
+## Not yet verified
 
-- **CHC2D Canadian History (Grade 10)** was revised, effective in the **2026–27 school year**. Mento's lessons follow the previous course, and the app shows students a notice saying so. The new course's strands weren't readable from the allowed host.
-- **Not verified at strand level:** MTH1W, MPM2D (the Ministry notes addenda from 2022–23), SNC2D, ENG2D, and all Grade 11–12 courses. Their unit and lesson lists were written for the app and may not match the Ministry's strand names or expectations.
-- **Built-in questions** (`src/bank-*.js`) are checked automatically for internal correctness, not by a teacher against Ontario expectations.
-
-## To finish verification
-
-1. Allow `api.dcp.edu.gov.on.ca` in the mento environment's network settings (Network access → Allowed domains). Then a session can read each course's strands and overall expectations.
-2. Or download each course's PDF from the Ministry site and add it to the repository for checking.
+- **Lesson level.** Checks were made against strands and overall expectations, not every specific expectation. Lesson lists may still include topics a course doesn't require, or miss minor ones.
+- **The MPM2D addendum (2022–23).** The Ministry notes an addendum to MPM2D. It wasn't in the 2005 PDF and wasn't reviewed.
+- **Built-in questions** (`src/bank-*.js`) are checked automatically for internal correctness. A teacher hasn't checked them against Ontario expectations.

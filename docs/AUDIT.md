@@ -160,5 +160,5 @@ The free items from the list above are done: built-in Grade 9–10 math and scie
 
 Still open:
 
-- **Curriculum verification is partly done** (see `docs/CURRICULUM.md`). All course codes are confirmed. Five Grade 9–10 courses were checked at strand level and corrected. MTH1W, MPM2D, SNC2D, ENG2D, the revised CHC2D and Grades 11–12 still need a strand-level check.
+- **Curriculum verification is done at the strand level** for all 30 Ontario courses (see `docs/CURRICULUM.md`). Lesson-level checks against specific expectations, and a teacher's review of the built-in questions, are still open.
 - The built-in content was written from standard Grade 9–10 material and checked automatically for internal correctness. It hasn't yet been checked by a teacher against Ontario expectations.
