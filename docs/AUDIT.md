@@ -139,3 +139,17 @@ The visual design is already clean and consistent (Archivo, a concrete-grey pale
 | pdf.js / fonts | Self-host to remove third-party calls | $0 | Phase 4 |
 
 No new paid services are introduced in this session.
+
+---
+
+## Status after the first implementation session (2026-11-30)
+
+Done (see `docs/CHANGELOG.md`): all Phase 1 items except the PWA service worker and self-hosting fonts and pdf.js (moved to Phase 4). Phase 2's understanding tracking, readiness, recommendations, question types, deterministic checks, hints, reporting and mistake review.
+
+Not done yet, in recommended order:
+
+1. **An AI endpoint for the standalone site.** Without one, the deployed site only works for the 4 built-in topics. This is the biggest blocker to real use outside Claude. It needs a decision from you about hosting and an API key.
+2. **Curriculum verification** of the Grade 9–10 courses against current Ministry documents, and more built-in (non-AI) questions for Grade 9–10 Math and Science. These would make the app useful even without AI, and the questions can be checked by hand.
+3. **Phase 3:** spaced review driven by the engine (the old 1/3/7/14 scheduler still runs alongside it), test simulation settings, source-labelled study guides, and choosing which materials a test uses.
+4. **Phase 4:** a progress page with trends, a service worker, self-hosted assets, and an accessibility audit.
+5. **Phase 5:** accounts, sync and billing.

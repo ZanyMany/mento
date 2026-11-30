@@ -1,0 +1,27 @@
+# Changelog
+
+## 2026-11-30: Phases 1 and 2 (first pass)
+
+### Phase 1: Foundation
+- **Fixed:** after "Reset account", the Today and Scan tabs crashed until the page was reloaded, because reset rebuilt state from an incomplete snapshot.
+- **Fixed:** a full browser storage quota silently discarded every later change. Saving now frees space it can rebuild and retries, and if it still fails it shows a warning banner.
+- **Fixed:** a save that couldn't be read was overwritten. It's now kept under `weakspot.v1.unreadable`.
+- **Fixed:** the streak only counted drills and review retakes. It now counts any completed quiz.
+- Added schema versioning and step-by-step migrations. Existing students keep their progress, and their last diagnosis seeds the new estimates.
+- Added backup download and restore (You → Your data), with storage usage shown.
+- Without AI, lessons now explain that AI isn't connected and list the built-in topics, instead of offering buttons that fail.
+- Shorter onboarding: only grade and course level are required, the rest can be skipped, and the last screen leads with "Add my next test".
+
+### Phase 2: Core differentiation
+- **Understanding tracking per lesson** (MentoEngine). Uses difficulty, question type, hints, recency, forgetting, recurring mistakes and trends. Statuses are Not started, Too early to tell, Needs work, Developing, Solid, and Due for review. Progress survives regenerating questions.
+- **Test detail screen:** a four-level preparation band (Needs preparation → Strong preparation) with specific reasons, each lesson's state, and a reminder that it's an estimate rather than a predicted mark.
+- **"What to study next"** on Today: up to three suggestions, each explaining why, mixing activities and prioritising nearby tests.
+- **Mistake review:** practises the skill you keep missing, using questions you haven't missed before, or writes new ones when AI is available.
+- **New question types:** true/false, numeric (with units, fractions and rounding tolerance) and fill-in, marked by the app itself.
+- **Calculation checks:** generated calculation questions include a worked expression that is evaluated safely, and any question whose working disagrees with its answer is dropped.
+- **Better feedback:** each wrong multiple-choice option explains the misconception behind it; hints are available before answering (a hinted correct answer counts as half); "Explain it more simply" (AI) is available after a wrong answer.
+- **Report a problem:** a reported question never appears again, and its answer stops counting.
+- **Timed practice tests** behave like a real test: no hints and no right/wrong feedback until the end.
+- Rewrote the generation prompt: mixed question types, realistic misconceptions as distractors, options of similar length, and an explicit correctness check.
+- The planner now orders lessons by the new estimates.
+- Tests: 23 unit tests for the engine and two browser test suites (37 checks).

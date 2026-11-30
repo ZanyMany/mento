@@ -1,0 +1,48 @@
+# Mento
+
+A study and test-prep app for Ontario high-school students. Mento helps you see what to study next, why, and whether you're actually improving.
+
+## Running it
+
+Mento is one static file, `index.html`, with no build step.
+
+- **Locally:** open `index.html` in a browser, or serve the folder (`python3 -m http.server`).
+- **Hosting:** any static host works (GitHub Pages, Netlify, Cloudflare Pages). Upload `index.html`, `server-sampler.js`, `manifest.webmanifest` and the icons.
+- **As a Claude artifact:** `index.html` still works as a single-file artifact, where Claude supplies the AI generation.
+
+### AI generation
+
+Quizzes, notes and marking for catalogue lessons are written by an AI model.
+
+| Where it runs | Where the AI comes from |
+|---|---|
+| Inside Claude (artifact) | `claude.use("sample")`. Nothing to configure. |
+| Your own site | Set `window.MENTO_API` near the top of `index.html` to an endpoint that implements the protocol in `server-sampler.js`. |
+
+The endpoint isn't in this repo yet. It must keep the API key on the server, cap request size and rate-limit. See `docs/AUDIT.md` §7–10.
+
+Without AI, Mento still works for its four built-in topics. Lessons that need AI say so instead of showing buttons that fail.
+
+## Tests
+
+```
+npm test            # everything
+npm run test:unit   # the study engine (Node only, no dependencies)
+npm run test:e2e    # browser tests with Playwright/Chromium
+```
+
+- `tests/unit/engine.test.mjs` tests how understanding, readiness and recommendations are calculated, plus answer checking.
+- `tests/e2e/smoke.mjs` walks through onboarding, the tabs, a built-in quiz, adding a test, readiness, recommendations, backup and restore, migration, and reloading.
+- `tests/e2e/generated.mjs` replaces the AI with canned output to test every question type, hints, reporting, rejection of bad calculations, and practice-test mode.
+
+## Docs
+
+- `docs/AUDIT.md`: the audit of the app as it was, with the phased plan.
+- `docs/ARCHITECTURE.md`: how the code and data are organized, and exactly how estimates are calculated.
+- `docs/CHANGELOG.md`: what changed in each phase.
+
+## Data and privacy
+
+All data stays in the student's browser (`localStorage`). There are no accounts or analytics. AI prompts include grade, course, the lesson, and any interests or struggles the student chose to enter, but never a name or email. Students can download and restore a backup from the You tab.
+
+Mento isn't affiliated with the Ontario Ministry of Education. Course codes and lesson lists need checking against current Ministry documents (see the audit).
