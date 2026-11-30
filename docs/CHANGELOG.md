@@ -1,5 +1,18 @@
 # Changelog
 
+## 2026-11-30 (evening): curriculum check against the Ministry site
+
+Full record in `docs/CURRICULUM.md`.
+
+- **All 31 Ontario course codes** in the catalogue were confirmed on the Ministry's Curriculum and Resources site. A test now prevents unverified codes.
+- **Fixed CGC1W (Grade 9 Geography):** the app used a strand from the old course. It now uses "Physical Geography and Physical Processes in Canada".
+- **SNC1W (Grade 9 Science):** official strand names, plus the missing Strand A (STEM Skills, Careers, and Connections) as a new unit.
+- **ENL1W (Grade 9 English):** official strand names, plus the missing Strand B (Foundations of Language) as a new unit.
+- **CHV2O and GLC2O (Grade 10 Civics and Careers):** added lessons for topics in the Ministry's course summaries that were missing.
+- **CHC2D (Grade 10 History)** was revised for 2026–27. Mento's lessons follow the old course, and the Lessons tab now tells students so.
+- **Still not verified at strand level:** MTH1W, MPM2D, SNC2D, ENG2D and Grades 11–12. The course details load from `api.dcp.edu.gov.on.ca`, which isn't allowed yet.
+
+
 ## 2026-11-30 (later): free, no-setup improvements
 
 - **Built-in practice for 92 Grade 9–10 lessons, no AI needed:** 24 Math 9, 22 Math 10, 25 Science 9 and 21 Science 10.

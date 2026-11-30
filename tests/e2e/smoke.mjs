@@ -99,6 +99,12 @@ await page.evaluate(k => startDiag("b:" + k), bk);
 check(await page.evaluate(() => Q.t.qs.map(q => q.q).join("|")) !== firstSet, "retaking a built-in lesson gives fresh questions");
 await page.evaluate(() => { Q = null; nav("today"); });
 
+// ---- revised-course notice ----
+const note = await page.evaluate(() => { S.prof.grade = "10"; S.ui.s = "History"; S.ui.g = "10"; S.ui.subs = []; nav("lessons"); return !$("courseNote").hidden && $("courseNote").textContent; });
+check(/revised this course for the 2026–27/.test(note || ""), "revised CHC2D shows a notice in Lessons");
+const noNote = await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; nav("lessons"); const h = $("courseNote").hidden; S.prof.grade = "9"; save(); return h; });
+check(noNote, "other courses show no notice");
+
 // ---- progress page ----
 await page.evaluate(() => nav("today"));
 await page.click("#toProgress");

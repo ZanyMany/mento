@@ -46,9 +46,10 @@ npm run test:e2e    # browser tests with Playwright/Chromium (includes an offlin
 - `docs/AUDIT.md`: the audit of the app as it was, with the phased plan.
 - `docs/ARCHITECTURE.md`: how the code and data are organized, and exactly how estimates are calculated.
 - `docs/CHANGELOG.md`: what changed in each phase.
+- `docs/CURRICULUM.md`: what has been verified against the Ministry's curriculum site, and what hasn't.
 
 ## Data and privacy
 
 All data stays in the student's browser (`localStorage`). There are no accounts or analytics. AI prompts include grade, course, the lesson, and any interests or struggles the student chose to enter, but never a name or email. Students can download and restore a backup from the You tab.
 
-Mento isn't affiliated with the Ontario Ministry of Education. Course codes and lesson lists need checking against current Ministry documents (see the audit).
+Mento isn't affiliated with the Ontario Ministry of Education. Course codes have been verified against the Ministry's site; strand-level checks are partly done (see `docs/CURRICULUM.md`).

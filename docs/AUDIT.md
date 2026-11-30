@@ -160,7 +160,5 @@ The free items from the list above are done: built-in Grade 9–10 math and scie
 
 Still open:
 
-- **Curriculum verification.** I tried to read the Ministry's Curriculum and Resources site, but this cloud environment's network blocks it, so nothing was verified.
-  - Please spot-check the Grade 9–10 course codes, strand names and lesson lists yourself.
-  - Or allow `www.dcp.edu.gov.on.ca` in the environment's network settings so it can be checked in a later session.
+- **Curriculum verification is partly done** (see `docs/CURRICULUM.md`). All course codes are confirmed. Five Grade 9–10 courses were checked at strand level and corrected. MTH1W, MPM2D, SNC2D, ENG2D, the revised CHC2D and Grades 11–12 still need a strand-level check.
 - The built-in content was written from standard Grade 9–10 material and checked automatically for internal correctness. It hasn't yet been checked by a teacher against Ontario expectations.

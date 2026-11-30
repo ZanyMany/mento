@@ -475,6 +475,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     <div class="card">
       <div class="row top"><span class="label" id="courseName"></span><span class="label" id="doneCount"></span></div>
       <div class="donebar"><i id="doneBar" style="width:0"></i></div>
+      <p class="muted small" id="courseNote" hidden></p>
       <div class="seg" id="depthSeg" aria-label="Lesson detail"></div>
       <p class="muted small" id="depthNote" hidden>Essentials shows the core lessons only, and notes and quizzes stay simpler.</p>
       <div id="units"></div>
@@ -2396,10 +2397,11 @@ const CAT_CA = {
       { unit:"Data Management", strand:"MDM4U", lessons:["Counting: permutations & combinations","Probability","Probability distributions","Binomial & hypergeometric distributions","Normal distribution & z-scores","Data collection & sampling","One-variable statistics","Two-variable statistics & correlation"] }] },
   "Science": {
     9:["Science (SNC1W)",
-      { unit:"Biology", strand:"Sustainable ecosystems and climate change", lessons:["Ecosystems: biotic & abiotic factors","Food chains & food webs","Energy flow & trophic levels","Water, carbon & nitrogen cycles","Photosynthesis & cellular respiration","Biodiversity","Air, water & soil quality","Climate change: causes & impacts","Human impact & invasive species","Indigenous knowledge & stewardship"] },
-      { unit:"Chemistry", strand:"The nature of matter", lessons:["Properties of matter","Physical vs chemical changes","Atomic structure","Bohr-Rutherford diagrams","The periodic table & families","Elements vs compounds","Chemical formulas","Ionic vs molecular compounds","Uses & impacts of elements and compounds"] },
-      { unit:"Physics", strand:"Principles and applications of electricity", lessons:["Static electricity & charging","Current, voltage & resistance","Series & parallel circuits","Ohm's law","Electrical power & energy","Renewable & non-renewable energy","Generating electricity & sustainability","Electrical safety"] },
-      { unit:"Earth & Space", strand:"Space exploration", lessons:["The solar system","Earth, Moon & Sun: seasons, phases, eclipses","The Sun and its effects on Earth","Stars & the star life cycle","Galaxies & distances (light-years)","The Big Bang & origin of the universe","Observing the sky & constellations","Space exploration & technology"] }],
+      { unit:"STEM skills", strand:"Strand A: STEM Skills, Careers, and Connections", lessons:["Scientific investigation & fair tests","Engineering design process","Coding to model scientific concepts","STEM careers & skilled trades","Contributions to science from diverse communities"] },
+      { unit:"Biology", strand:"Strand B: Biology", lessons:["Ecosystems: biotic & abiotic factors","Food chains & food webs","Energy flow & trophic levels","Water, carbon & nitrogen cycles","Photosynthesis & cellular respiration","Biodiversity","Air, water & soil quality","Climate change: causes & impacts","Human impact & invasive species","Indigenous knowledge & stewardship"] },
+      { unit:"Chemistry", strand:"Strand C: Chemistry", lessons:["Properties of matter","Physical vs chemical changes","Atomic structure","Bohr-Rutherford diagrams","The periodic table & families","Elements vs compounds","Chemical formulas","Ionic vs molecular compounds","Uses & impacts of elements and compounds"] },
+      { unit:"Physics", strand:"Strand D: Physics", lessons:["Static electricity & charging","Current, voltage & resistance","Series & parallel circuits","Ohm's law","Electrical power & energy","Renewable & non-renewable energy","Generating electricity & sustainability","Electrical safety"] },
+      { unit:"Earth & Space", strand:"Strand E: Earth and Space Science", lessons:["The solar system","Earth, Moon & Sun: seasons, phases, eclipses","The Sun and its effects on Earth","Stars & the star life cycle","Galaxies & distances (light-years)","The Big Bang & origin of the universe","Observing the sky & constellations","Space exploration & technology"] }],
     10:["Science (SNC2D)",
       { unit:"Biology", strand:"Tissues, organs and systems of living things", lessons:["Cell structure & organelles","Cell division (mitosis)","The cell cycle & cancer","Specialized cells & tissues","Digestive system","Circulatory & respiratory systems","Plant tissues & systems","Medical imaging & technology"] },
       { unit:"Chemistry", strand:"Chemical reactions", lessons:["Naming ionic & molecular compounds","Writing chemical formulas","Conservation of mass","Balancing chemical equations","Types of chemical reactions","Acids & bases","pH & neutralization"] },
@@ -2446,9 +2448,10 @@ const CAT_CA = {
       { unit:"Modern physics", strand:"Revolutions in modern physics", lessons:["Photoelectric effect & photons","Wave-particle duality","Special relativity","The Standard Model"] }] },
   "English": {
     9:["English (ENL1W)",
-      { unit:"Reading & literature", strand:"Comprehension: understanding and responding to texts", lessons:["Short stories","Novel study","Poetry","Shakespeare (e.g. Romeo and Juliet)","Literary devices","Reading strategies & inference"] },
-      { unit:"Writing", strand:"Composition: expressing ideas and creating texts", lessons:["Paragraph structure (PEEL)","Essay writing","Narrative writing","Grammar & punctuation","Revising & editing"] },
-      { unit:"Media & language", strand:"Literacy connections and applications", lessons:["Media literacy","Digital & critical literacy","Oral presentations","Indigenous voices & stories"] }],
+      { unit:"Reading & literature", strand:"Strand C: Comprehension: Understanding and Responding to Texts", lessons:["Short stories","Novel study","Poetry","Shakespeare (e.g. Romeo and Juliet)","Literary devices","Reading strategies & inference"] },
+      { unit:"Writing", strand:"Strand D: Composition: Expressing Ideas and Creating Texts", lessons:["Paragraph structure (PEEL)","Essay writing","Narrative writing","Grammar & punctuation","Revising & editing"] },
+      { unit:"Foundations of language", strand:"Strand B: Foundations of Language", lessons:["Listening strategies","Speaking & non-verbal communication","Reading fluency & word knowledge","Sentence types & structure"] },
+      { unit:"Media & language", strand:"Strand A: Literacy Connections and Applications", lessons:["Media literacy","Digital & critical literacy","Oral presentations","Indigenous voices & stories"] }],
     10:["English (ENG2D)",
       { unit:"Reading & literature", strand:"Reading and literature studies", lessons:["Novel study","Short stories","Poetry analysis","Shakespeare (e.g. Julius Caesar or Macbeth)","Themes, symbols & character"] },
       { unit:"Writing", strand:"Writing", lessons:["Literary essay","Persuasive writing","Thesis statements","Grammar & style","Citing sources"] },
@@ -2478,14 +2481,14 @@ const CAT_CA = {
       { unit:"1900–present", strand:"The world since 1900", lessons:["World War I","Interwar years & totalitarianism","World War II","Cold War","Decolonization","Globalization"] }] },
   "Geography": {
     9:["Exploring Canadian Geography (CGC1W)",
-      { unit:"Natural environment", strand:"Interactions in the natural environment", lessons:["Landform regions","Climate & climate factors","Natural systems & ecozones","Natural hazards","Climate change in Canada"] },
-      { unit:"Resources & industries", strand:"Managing Canada's resources and industries", lessons:["Renewable & non-renewable resources","Resource industries & economy","Energy production","Sustainable resource use"] },
-      { unit:"Populations", strand:"Changing populations", lessons:["Population distribution & density","Demographics & population pyramids","Immigration","First Nations, Métis & Inuit communities"] },
-      { unit:"Communities", strand:"Liveable communities", lessons:["Urbanization & land use","Urban sprawl","Transportation","Sustainable communities"] }] },
+      { unit:"Natural environment", strand:"Strand B: Physical Geography and Physical Processes in Canada", lessons:["Landform regions","Climate & climate factors","Natural systems & ecozones","Natural hazards","Climate change in Canada"] },
+      { unit:"Resources & industries", strand:"Strand C: Managing Canada's Resources and Industries", lessons:["Renewable & non-renewable resources","Resource industries & economy","Energy production","Sustainable resource use"] },
+      { unit:"Populations", strand:"Strand D: Changing Populations", lessons:["Population distribution & density","Demographics & population pyramids","Immigration","First Nations, Métis & Inuit communities"] },
+      { unit:"Communities", strand:"Strand E: Liveable Communities", lessons:["Urbanization & land use","Urban sprawl","Transportation","Sustainable communities"] }] },
   "Civics & Careers": {
     10:["Civics and Citizenship (CHV2O) · Career Studies (GLC2O)",
-      { unit:"Civics", strand:"Civics and Citizenship (CHV2O)", lessons:["Levels of government","How laws are made","The Charter of Rights and Freedoms","Rights & responsibilities of citizens","Elections & voting systems","Political parties & ideologies","Indigenous governance & treaties","Civic engagement & taking action","Media literacy & misinformation","Canada's role in the world"] },
-      { unit:"Careers", strand:"Career Studies (GLC2O)", lessons:["Self-assessment: interests, skills & values","Transferable skills","Goal setting & decision making","Postsecondary pathways","Exploring careers & the labour market","Résumés & cover letters","Job interviews","Workplace rights & safety","Digital footprint & personal brand","Budgeting & financial planning","Saving, credit & debt","Entrepreneurship"] }] },
+      { unit:"Civics", strand:"CHV2O: Political Inquiry · Civic Awareness · Civic Engagement, Service and Action", lessons:["Levels of government","How laws are made","The Charter of Rights and Freedoms","Rights & responsibilities of citizens","Elections & voting systems","Political parties & ideologies","Indigenous governance & treaties","Civic engagement & taking action","Media literacy & misinformation","Canada's role in the world","How governments make budgets","Foreign influence & protecting democracy","Commemoration & pride in Canada","Volunteering & community service"] },
+      { unit:"Careers", strand:"GLC2O: Skills & Habits · World of Work · Planning & Financial Management", lessons:["Self-assessment: interests, skills & values","Transferable skills","Goal setting & decision making","Postsecondary pathways","Exploring careers & the labour market","Résumés & cover letters","Job interviews","Workplace rights & safety","Digital footprint & personal brand","Budgeting & financial planning","Saving, credit & debt","Entrepreneurship","Mental health, stress & getting support","Adapting to change & work-life balance","High-growth industries & STEM careers","Paying for postsecondary education"] }] },
   "French": {
     9:["Core French (FSF1D)",
       { unit:"Grammar", strand:"Language conventions", lessons:["Present tense: regular verbs","Present tense: être, avoir, aller, faire","Negation & questions","Articles & adjective agreement","Futur proche","Passé composé with avoir"] },
@@ -2560,6 +2563,10 @@ const CAT_US = {
     "CS A (Java)":["Computer Science A (Java)","Primitive types & variables","Using objects","Boolean logic & if statements","Iteration","Writing classes","Arrays & ArrayLists","2D arrays","Inheritance","Recursion"] }
 };
 const CATS = { CA: null, US: CAT_US };
+// Known gaps between this catalogue and current Ministry courses (see docs/CURRICULUM.md).
+const CAT_NOTES = {
+  "History|10": "Ontario revised this course for the 2026–27 school year. These lessons follow the previous version, so check them against your teacher's course outline."
+};
 const region = () => S.prof.region === "US" ? "US" : "CA";
 let CAT = null;
 const catFor = ctx => CATS[(ctx && ctx.region) || "CA"] || CATS.CA;
@@ -2908,6 +2915,8 @@ function renderCatalog() {
   let [course, ...units] = CAT[S.ui.s][S.ui.g];
   if (basic) units = typeof units[0] === "object" ? units.map(un => Object.assign({}, un, { lessons: essentials(un.lessons) })) : essentials(units);
   $("courseName").textContent = course;
+  const cnote = region() === "CA" ? CAT_NOTES[S.ui.s + "|" + S.ui.g] : "";
+  $("courseNote").textContent = cnote || ""; $("courseNote").hidden = !cnote;
   $("units").classList.toggle("nested", typeof units[0] === "object");
   S.done = S.done || {};
   const row = (u, unit) => {
