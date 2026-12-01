@@ -246,6 +246,7 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .ach b { font-size: 14px } .ach span { font-size: 12px; line-height: 1.35 } .ach.got { border: 1px solid var(--edge); color: var(--ink); background: var(--paper) }
 .rwline p { margin: 0 }
 .prose h3 { margin: 10px 0 0 } .prose p { margin: 0; line-height: 1.55 } .prose li.sub { margin-left: 18px }
+.unitstudy { display: block; margin: 10px 0 6px; font-weight: 700 }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -3012,6 +3013,131 @@ function icsFor(tst) {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mento//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
+// ---------- Whole-unit study: questions and notes for every lesson on a test ----------
+// Lessons the student hasn't opened yet have no questions. With AI on, write them before practice
+// (three lessons per request) and save each lesson's set, so its own quiz is ready afterwards too.
+const missingLessons = tst => { const o = ptDefaults(tst); return tst.lessons.filter(l => o.lessons.includes(l.key) && !lessonTopic(l.key)); };
+function materialBlock(tst, what) {
+  const mats = testMaterials(tst);
+  return mats.length ? `
+The student chose their own study material for this test (below). Base the ${what} on it first; where it doesn't cover a lesson, use course knowledge.
+=== Student's material ===
+${mats.map(t => sourceText(t)).join("\n\n").slice(0, 30000)}
+=== End of material ===
+` : "";
+}
+async function writeLessonSets(tst, lessons, onMsg, signal) {
+  const R = REGION_TEXT[tst.region || "CA"];
+  let written = 0;
+  for (let i = 0; i < lessons.length; i += 3) {
+    const batch = lessons.slice(i, i + 3);
+    onMsg(`Writing questions for ${batch.map(l => l.u).join(", ")} (${Math.min(i + 3, lessons.length)} of ${lessons.length} lessons)…`);
+    const prompt = `Write practice questions for ${R.who} studying for a unit test.
+Course: ${gLabel(tst.g)}, ${tst.course}. Write questions for EACH of these lessons, as taught in ${R.std}:
+${batch.map((l, j) => `- skill id "L${j}": ${l.u}${l.unit ? ` (unit: ${l.unit})` : ""}`).join("\n")}
+Use exactly these skills, one per lesson, with the ids above, each named after its lesson. This replaces the rule below about three skills with ids "a", "b", "c".
+Write 8 questions for each lesson (${8 * batch.length} in total), from easy to hard.
+${materialBlock(tst, "questions")}
+` + quizRules(8 * batch.length);
+    const out = await sampler.json(prompt, { signal, cache: false });
+    const t = toTopic(out);
+    batch.forEach((l, j) => {
+      const id = "L" + j, qs = t.qs.filter(q => q.k === id).map(q => Object.assign({}, q, { k: "a" }));
+      if (qs.length < 3) return;
+      const sk = t.skills[id] || { name: l.u, tip: "" };
+      S.gen[l.key] = { id: "L" + Date.now().toString(36) + j, key: l.key, subject: `${tst.sj} · Gr ${tst.g}${l.unit ? " · " + l.unit : ""}`, name: l.u,
+        skills: { a: { name: sk.name, tip: sk.tip } }, qs, ctx: { key: l.key, sj: tst.sj, g: tst.g, u: l.u, unit: l.unit || "", region: tst.region || "CA" } };
+      written++;
+    });
+    save();
+  }
+  return written;
+}
+async function prepareAndRun(tst, sim) {
+  const missing = missingLessons(tst);
+  if (missing.length && sampler) {
+    $("genLabel").textContent = testName(tst); $("genTitle").textContent = sim ? "Practice test" : "Mixed practice";
+    $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "questions for every lesson";
+    hubCtx = null; flow("gen");
+    genCtl = new AbortController();
+    try { await writeLessonSets(tst, missing, m => { $("genMsg").textContent = m; }, genCtl.signal); }
+    catch (e) {
+      if (e && e.code === "cancelled") return;
+      if (!ptReady(tst).length) { $("genStatus").hidden = true; $("genErr").textContent = ERR[e.code] || "The questions couldn't be written. Go back and try again."; $("genErr").hidden = false; $("genStop").textContent = "Back"; return; }
+      toast("Some lessons couldn't be written, so practice covers the others");
+    }
+  }
+  runMix(tst, sim);
+}
+
+// Review notes for every lesson on a test (AI), or the built-in key ideas combined (no AI).
+const testNotesSig = tst => tst.lessons.map(l => l.key).join(",") + "|" + (tst.materials || []).join(",");
+function builtinTestNotes(tst) {
+  const pts = [], terms = [], remember = [], seen = new Set();
+  tst.lessons.forEach(l => {
+    const own = S.notes[l.key], t = lessonTopic(l.key);
+    if (own) {
+      pts.push({ level: "core", title: l.u, bullets: [own.summary].concat(arr(own.points).map(p => p.title).filter(Boolean)).filter(Boolean).slice(0, 6) });
+      arr(own.terms).forEach(x => { const k = String(x.term || "").toLowerCase(); if (k && !seen.has(k)) { seen.add(k); terms.push(x); } });
+      rememberList(own).slice(0, 2).forEach(r => remember.push(r));
+    } else if (t) pts.push({ level: "core", title: l.u, bullets: Object.values(t.skills).map(k => `${k.name}: ${k.tip}`) });
+    else pts.push({ level: "core", title: l.u, bullets: ["No notes for this lesson yet. Open the lesson to make some."] });
+  });
+  return { builtin: true, summary: `Review notes for ${testName(tst)}, covering all ${tst.lessons.length} lessons on the test.`, remember, terms: terms.slice(0, 24), points: pts };
+}
+async function openTestNotes(tst, force = false) {
+  const key = "test:" + tst.id, have = S.notes[key];
+  if (have && have.sig === testNotesSig(tst) && !force) return renderTestNotes(tst, have);
+  if (!sampler) return renderTestNotes(tst, builtinTestNotes(tst));
+  $("genLabel").textContent = testName(tst); $("genTitle").textContent = "Notes for every lesson";
+  $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "review notes";
+  hubCtx = null; flow("gen"); genCtl = new AbortController();
+  $("genMsg").textContent = `Writing review notes for all ${tst.lessons.length} lessons…`;
+  const R = REGION_TEXT[tst.region || "CA"];
+  const prompt = `Write review notes for ${R.who} studying for a unit test.
+Course: ${gLabel(tst.g)}, ${tst.course}. Test: ${testName(tst)}. The lessons on the test, in order:
+${tst.lessons.map((l, i) => `${i + 1}. ${l.u}${l.unit ? ` (unit: ${l.unit})` : ""}`).join("\n")}
+Cover EVERY lesson, as taught in ${R.std}. Reply with only JSON in this shape:
+{"summary":"3-4 sentences tying the lessons together","remember":["8-12 must-know facts from across the test"],"terms":[{"term":"word","def":"one-sentence definition"}],
+"points":[{"level":"core","title":"exact lesson name","bullets":["4-6 short bullets: the key ideas, formulas and methods of that lesson"]}],
+"examples":[{"problem":"a typical test problem","steps":["short step"],"answer":"answer"}],"mistakes":["a common mistake and how to avoid it"],"memory":["a memory trick"],"check":[{"q":"a quick question","a":"its answer"}]}
+Rules: exactly one "points" entry per lesson, in the order above, titled with the lesson's name. 10-20 key terms. 2-3 worked examples from the lessons most likely to have calculations or multi-step answers. One "check" question per lesson. Keep bullets short. Everything must be factually correct. ${R.conv}
+${materialBlock(tst, "notes")}
+${profileText()}`;
+  try {
+    const o = await sampler.json(prompt, { signal: genCtl.signal, cache: false });
+    const c = (v, n = 400) => String(v == null ? "" : v).trim().slice(0, n);
+    const n = { v: NOTES_V, sig: testNotesSig(tst), summary: c(o.summary, 900), remember: arr(o.remember).map(x => c(x)).filter(Boolean).slice(0, 15),
+      terms: arr(o.terms).map(x => ({ term: c(x && x.term, 80), def: c(x && x.def) })).filter(x => x.term).slice(0, 30),
+      points: arr(o.points).map(p => ({ level: "core", title: c(p && p.title, 120), bullets: arr(p && p.bullets).map(b => c(b, 300)).filter(Boolean).slice(0, 8) })).filter(p => p.title).slice(0, 30),
+      examples: arr(o.examples).map(x => ({ problem: c(x && x.problem), steps: arr(x && x.steps).map(s => c(s, 300)).slice(0, 10), answer: c(x && x.answer, 200) })).filter(x => x.problem).slice(0, 4),
+      mistakes: arr(o.mistakes).map(x => c(x)).filter(Boolean).slice(0, 10), memory: arr(o.memory).map(x => c(x)).filter(Boolean).slice(0, 10),
+      check: arr(o.check).map(x => ({ q: c(x && x.q), a: c(x && x.a) })).filter(x => x.q).slice(0, 30) };
+    if (!n.summary || !n.points.length) throw { code: "bad_shape" };
+    S.notes[key] = n; save(); renderTestNotes(tst, n);
+  } catch (e) {
+    if (e && e.code === "cancelled") return;
+    $("genStatus").hidden = true; $("genErr").textContent = e.code === "bad_shape" ? "The notes came back incomplete. Go back and try again." : (ERR[e.code] || "Something went wrong while writing the notes. Try again.");
+    $("genErr").hidden = false; $("genStop").textContent = "Back";
+  }
+}
+function renderTestNotes(tst, n) {
+  const mats = testMaterials(tst).length;
+  $("notes").innerHTML = `
+    <div class="row"><button class="x" id="tnBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">${esc(testName(tst))}</span></div>
+    <h1>Notes for every lesson</h1>
+    <p class="muted small">${tst.lessons.length} lessons · ${n.builtin ? "built-in key ideas for each lesson" : `written by AI${mats ? ", from your chosen notes first" : ""}. Check anything that doesn't match your class`}</p>
+    ${notesBody(n)}
+    <button class="btn" id="tnPractise">Practise all ${tst.lessons.length} lessons</button>
+    <button class="btn ghost" data-pdf>Download as PDF</button>
+    ${n.builtin ? "" : `<button class="btn ghost" id="tnRedo">Write these notes again</button>`}`;
+  PDFSRC = { title: `${testName(tst)}: notes for every lesson`, sub: `${tst.course || tst.sj} · ${tst.lessons.length} lessons`, n };
+  $("tnBack").onclick = () => openTest(tst.id);
+  $("tnPractise").onclick = () => prepareAndRun(tst, false);
+  if ($("tnRedo")) $("tnRedo").onclick = () => openTestNotes(tst, true);
+  flow("notes"); window.scrollTo(0, 0);
+}
+
 // ---------- Study materials chosen for a test ----------
 const testMaterials = tst => (tst.materials || []).map(id => (S.mine || []).find(t => t.id === id)).filter(t => t && t.qs && t.qs.length);
 function materialsCard(tst) {
@@ -3094,25 +3220,26 @@ function renderMixResults(t, log) {
 }
 function practiceCard(tst) {
   const o = ptDefaults(tst), ready = ptReady(tst), chosen = ready.filter(l => o.lessons.includes(l.key));
-  const can = chosen.length || sampler;
+  const can = chosen.length || sampler, missing = missingLessons(tst).length;
   const note = !ready.length ? (sampler ? "Questions will be written for this test when you start." : "None of these lessons have built-in questions, and AI isn't connected here.")
-    : ready.length < tst.lessons.length ? `${ready.length} of ${tst.lessons.length} lessons have questions ready; the others are left out.` : "Questions come from every lesson, with more from the ones you're weakest on.";
+    : missing && sampler ? `Questions for the ${missing} lesson${missing === 1 ? "" : "s"} you haven't opened yet will be written when you start, so practice covers every lesson.`
+    : ready.length < tst.lessons.length ? `${ready.length} of ${tst.lessons.length} lessons have questions ready; the others need AI and are left out.` : "Questions come from every lesson, with more from the ones you're weakest on.";
   const seg = (id, vals, cur, lab) => `<div class="seg" id="${id}">${vals.map(v => `<button class="${String(cur) === String(v) ? "on" : ""}" data-v="${v}">${esc(lab(v))}</button>`).join("")}</div>`;
   return `<div class="card ptset"><span class="label">Practise for this test</span>
     <p class="muted small">${esc(note)}</p>
     <button class="btn" id="tdPT" ${can ? "" : "disabled"}>Practice test · ${o.n} questions · ${Number(o.mins) ? o.mins + " min" : "no time limit"}</button>
-    <button class="btn soft" id="tdMix" ${chosen.length ? "" : "disabled"}>Mixed practice with feedback</button>
+    <button class="btn soft" id="tdMix" ${chosen.length || sampler ? "" : "disabled"}>Mixed practice with feedback</button>
     <details class="more" id="ptMore"><summary>Practice test settings</summary>
       <div class="field"><span>Questions</span>${seg("ptN", [10, 15, 20, 25], o.n, v => v)}</div>
       <div class="field"><span>Time limit</span>${seg("ptMins", [0, 10, 20, 30, 45, 60], o.mins, v => v ? v + " min" : "None")}</div>
-      <div class="field"><span>Lessons to include</span><div class="lsel">${tst.lessons.map(l => `<button class="cb${o.lessons.includes(l.key) ? " on" : ""}" data-k="${esc(l.key)}" aria-pressed="${o.lessons.includes(l.key)}"${lessonTopic(l.key) ? "" : " disabled title=\"No questions yet\""}>${esc(l.u)}</button>`).join("")}</div></div>
+      <div class="field"><span>Lessons to include</span><div class="lsel">${tst.lessons.map(l => `<button class="cb${o.lessons.includes(l.key) ? " on" : ""}" data-k="${esc(l.key)}" aria-pressed="${o.lessons.includes(l.key)}"${lessonTopic(l.key) || sampler ? "" : " disabled title=\"No questions yet\""}>${esc(l.u)}</button>`).join("")}</div></div>
       <p class="muted small">Practice tests don't show hints or answers until the end, like the real thing.</p>
     </details></div>`;
 }
 function wirePractice(tst) {
   const setPt = patch => { tst.pt = Object.assign(ptDefaults(tst), patch); save(); const open = $("ptMore").open; openTest(tst.id); $("ptMore").open = open; };
-  $("tdPT").onclick = () => runMix(tst, true);
-  $("tdMix").onclick = () => runMix(tst, false);
+  $("tdPT").onclick = () => prepareAndRun(tst, true);
+  $("tdMix").onclick = () => prepareAndRun(tst, false);
   $("ptN").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ n: Number(b.dataset.v) }));
   $("ptMins").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ mins: Number(b.dataset.v) }));
   $("ptMore").querySelectorAll(".lsel .cb").forEach(b => b.onclick = () => {
@@ -3141,6 +3268,9 @@ function openTest(id) {
         ${canPractise(l.key) ? `<button class="go cb" data-i="${i}">Practise</button>` : ""}</span>
         ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
+    <div class="card"><span class="label">Study notes</span>
+      <p class="muted small">${S.notes["test:" + tst.id] && S.notes["test:" + tst.id].sig === testNotesSig(tst) ? "Your review notes for this test are ready." : sampler ? "Review notes covering every lesson on this test, in one place." : "The key ideas from every lesson on this test, in one place."}</p>
+      <button class="btn soft" id="tdNotes">Notes for all ${tst.lessons.length} lesson${tst.lessons.length === 1 ? "" : "s"}</button></div>
     ${practiceCard(tst)}
     ${materialsCard(tst)}
     ${dlNs ? "" : `<button class="btn soft" id="tdCal">Add study days to my calendar</button>`}
@@ -3152,6 +3282,7 @@ function openTest(id) {
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
   wirePractice(tst); wireMaterials(tst);
+  $("tdNotes").onclick = () => openTestNotes(tst);
   $("tdetail").querySelectorAll(".lrow .go").forEach(b => b.onclick = () => { const l = r.lessons[Number(b.dataset.i)], ctx = ctxForKey(l.key); if (ctx && ctx.key) showHub(ctx); else if (ctx) showHub(ctx); });
   flow("tdetail");
 }
@@ -3252,9 +3383,17 @@ function renderCatalog() {
       <details class="acc unitgrp"${(S.ui.open || {})[S.ui.s + S.ui.g] === i ? " open" : ""} data-i="${i}">
       <summary><span class="ut"><h3>${esc(un.unit)}</h3><span class="muted small">${esc(un.strand)} · ${nd}/${un.lessons.length} done</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}</div></details></div>`; }).join("")
+      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}<button class="unitstudy linkbtn" data-unit-study="${i}">Study this whole unit for a test ›</button></div></details></div>`; }).join("")
     : units.map(u => row(u)).join("");
   $("units").querySelectorAll(".ck[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.done[k] ? delete S.done[k] : S.done[k] = true; save(); renderCatalog(); });
+  $("units").querySelectorAll("[data-unit-study]").forEach(b => b.onclick = () => {
+    const un = units[Number(b.dataset.unitStudy)];
+    startTestSetup(null);
+    TS.sj = S.ui.s; TS.g = S.ui.g; TS.name = `${un.unit} test`;
+    TS.sel = new Set(un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)));
+    renderTestSetup();
+    toast(`All ${un.lessons.length} lessons in ${un.unit} are selected. Pick your test date`);
+  });
   $("units").querySelectorAll(".ck[data-unit-i]").forEach(b => b.onclick = e => {
     e.preventDefault(); e.stopPropagation();
     const un = units[Number(b.dataset.unitI)], ks = un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)), all = ks.every(k => S.done[k]);
@@ -4188,7 +4327,7 @@ function runTask(t) {
   if (t.type === "notes" || t.type === "study") return openNotes(planCtx(t.test, t));
   if (t.type === "quiz") return planQuiz(planCtx(t.test, t), null);
   if (t.type === "quick") { const nx = t.items.find(x => !S.planDone[x.id]); if (nx) return planQuiz(planCtx(t.test, nx), 5); return; }
-  if (t.type === "review") return ptReady(t.test).length ? runMix(t.test, true) : startPracticeTest(t.test);
+  if (t.type === "review") return ptReady(t.test).length || sampler ? prepareAndRun(t.test, true) : startPracticeTest(t.test);
   const w = weakestOf(t.test); if (w) showHub(planCtx(t.test, w));
 }
 function dueChip(du) { const cls = du <= 2 ? "hot" : du <= 6 ? "soon" : ""; return `<span class="due ${cls}">${du === 0 ? "Today" : du === 1 ? "Tomorrow" : du + " days"}</span>`; }

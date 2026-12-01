@@ -52,6 +52,12 @@ await page.evaluate(q => {
   window.__prompts = [];
   sampler = Object.assign(async () => ({ text: "" }), { json: async prompt => { window.__prompts.push(prompt);
     if (/wants help understanding/.test(prompt)) return { text: "1. Square both legs. 2. Add. 3. Take the square root." };
+    const lessonIds = [...prompt.matchAll(/skill id "(L\d)": ([^\n(]+)/g)];
+    if (lessonIds.length) return { subject: "Math", topic: "Unit", skills: lessonIds.map(m => ({ id: m[1], name: m[2].trim(), tip: "Tip for " + m[2].trim() })),
+      questions: lessonIds.flatMap(m => [0, 1, 2, 3, 4, 5].map(i => ({ type: "mc", skill: m[1], difficulty: 1 + (i % 3), q: `${m[2].trim()} question ${i}?`, answer: "Right", wrong: ["Wrong A", "Wrong B", "Wrong C"], why: "Because." }))) };
+    if (/Write review notes/.test(prompt)) { const names = [...prompt.matchAll(/^\d+\. ([^\n(]+)/gm)].map(m => m[1].trim());
+      return { summary: "These lessons fit together.", remember: ["Fact one"], terms: [{ term: "Data", def: "Information" }], points: names.map(n => ({ title: n, bullets: ["Key idea of " + n] })),
+        examples: [{ problem: "An example", steps: ["Step"], answer: "42" }], mistakes: ["A mistake"], memory: ["A trick"], check: names.map(n => ({ q: "About " + n + "?", a: "Yes" })) }; }
     const out = JSON.parse(JSON.stringify(q)); if (/chose their own study material/.test(prompt)) out.questions.forEach((x, i) => { x.src = i % 2 ? "course" : "notes"; }); return out; }, limits: async () => ({}) });
 }, QUIZ);
 
@@ -147,6 +153,26 @@ const grounded = await page.evaluate(async k => {
 check(grounded.prompt, "AI practice tests are written from the chosen notes first");
 check(grounded.labelled, "AI practice questions are labelled notes vs course knowledge");
 await page.evaluate(() => { clearInterval(timerInt); Q = null; nav("today"); });
+
+// Whole-unit study: practice covers every lesson, writing questions for lessons not opened yet.
+const unitLessons = ["Collecting & organizing data", "Scatter plots & lines of best fit", "Measures of central tendency", "Misleading graphs & data literacy"];
+await page.evaluate(ls => {
+  S.tests = [{ id: "tu", name: "Data unit test", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: "2099-01-01", lessons: ls.map(u => ({ key: "Math|9|Data|" + u, u, unit: "Data" })) }];
+  ls.forEach(u => { delete S.gen["Math|9|Data|" + u]; }); save(); window.__prompts = []; openTest("tu");
+}, unitLessons);
+check(/will be written when you start/.test(await page.textContent(".ptset")), "practice card says questions for unopened lessons will be written");
+await page.click("#tdMix");
+await page.waitForFunction(() => Q && Q.t && Q.t.mixed, null, { timeout: 15000 });
+const cover = await page.evaluate(ls => ({ lessons: new Set(Q.t.qs.map(q => q.ln)).size, saved: ls.filter(u => S.gen["Math|9|Data|" + u]).length, calls: window.__prompts.filter(p => /skill id "L0"/.test(p)).length }), unitLessons);
+check(cover.lessons === 4 && cover.saved === 3, `mixed practice covers every lesson on the test (${cover.lessons} lessons; ${cover.saved} newly written, 1 built-in)`);
+check(cover.calls === 1, "missing lessons are written in batches, not one request each");
+await page.evaluate(() => { Q = null; openTest("tu"); });
+await page.click("#tdNotes");
+await page.waitForSelector("#tnPractise");
+const notesText = await page.textContent("#notes");
+check(unitLessons.every(u => notesText.includes(u)) && /About Measures of central tendency\?/.test(notesText), "notes for every lesson cover each lesson with a check question");
+check(await page.isVisible("#notes [data-pdf]"), "whole-test notes can be downloaded as a PDF");
+await page.evaluate(() => nav("today"));
 
 check(errs.length === 0, "no page errors" + (errs.length ? ":\n    " + errs.join("\n    ") : ""));
 await browser.close();

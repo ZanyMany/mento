@@ -105,6 +105,18 @@ check(/revised this course for the 2026–27/.test(note || ""), "revised CHC2D s
 const noNote = await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; nav("lessons"); const h = $("courseNote").hidden; S.prof.grade = "9"; save(); return h; });
 check(noNote, "other courses show no notice");
 
+// ---- study a whole unit from the Lessons tab; notes for every lesson without AI ----
+await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; S.ui.open = { Math9: 0 }; nav("lessons"); });
+await page.click('[data-unit-study="0"]');
+const unitSel = await page.evaluate(() => ({ n: TS.sel.size, name: TS.name, visible: !$("tplan").hidden }));
+check(unitSel.visible && unitSel.n === 5 && unitSel.name === "Number test", "'Study this whole unit' starts a test with every lesson in the unit selected");
+await page.evaluate(() => nav("today"));
+const builtinNotes = await page.evaluate(() => {
+  const tst = { id: "tn", name: "Number test", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: "2099-01-01", lessons: ["Rational numbers & operations", "Percents"].map(u => ({ key: "Math|9|Number|" + u, u, unit: "Number" })) };
+  openTestNotes(tst); return $("notes").textContent; });
+check(/Notes for every lesson/.test(builtinNotes) && /Rational numbers & operations/.test(builtinNotes) && /built-in key ideas/.test(builtinNotes), "without AI, notes for every lesson combine the built-in key ideas");
+await page.evaluate(() => nav("today"));
+
 // ---- progress page ----
 await page.evaluate(() => nav("today"));
 await page.click("#toProgress");

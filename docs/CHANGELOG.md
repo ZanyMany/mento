@@ -19,6 +19,10 @@
 - **Accessibility:** the axe-core WCAG 2.1 A/AA audit is now clean in light and dark mode (two issues fixed) and runs in CI.
 - **No third-party requests:** fonts and the PDF reader are self-hosted with their licenses. A test checks this.
 - **Privacy notice** in the app and in `docs/PRIVACY.md`, kept in sync by the build.
+- **Whole-unit study:**
+  - **Fixed:** with AI on, practice tests and mixed practice skipped every lesson the student hadn't opened yet, so a "unit" practice could cover only one lesson. Now the missing lessons get questions written first, three lessons per request with progress shown. Each lesson's set is saved, so its own quiz is ready too.
+  - "Notes for all N lessons" on a test gives review notes covering every lesson: one section per lesson, must-know facts, key terms, worked examples and a check question per lesson. They use the chosen study materials first, and can be downloaded as a PDF. Without AI, the built-in key ideas are combined instead.
+  - "Study this whole unit for a test" in the Lessons tab starts a test with all of the unit's lessons selected.
 - **Download notes as a PDF** (lesson notes and scanned notes):
   - The PDF is built in the browser with jsPDF (self-hosted, MIT), so it works on the website, offline, and inside Claude, where printing is blocked.
   - It includes every section of the notes, plus your own notes.
