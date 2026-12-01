@@ -151,6 +151,7 @@ Edit the sources, run the build and commit. CI fails if `index.html` is out of d
 
 ## Offline and reminders
 
+- Notes PDFs are built by `notesPdf()` with jsPDF (`vendor/jspdf/`, MIT, loaded on first use). The PDF's built-in fonts only cover Western European characters, so `pdfText()` writes symbols in plain form (x², H₂O and → become x^2, H2O and ->).
 - Fonts (`fonts/`, SIL Open Font License) and pdf.js (`vendor/pdfjs/`, Apache-2.0) are served from the site, so loading the app makes no third-party requests; a test checks this. pdf.js falls back to the CDN only when `vendor/` is missing, for example when `index.html` runs alone as a Claude artifact. In that case the fonts also fall back to system fonts.
 - `sw.js` caches the app shell. The page is fetched network-first so updates arrive; other files are cache-first. POST requests (AI) are never cached. It's registered only over http(s).
 - Reminders use calendar files (`icsFor(test)`), not push notifications, so no server is needed. Re-exporting keeps the same event IDs, so calendar apps update the events instead of duplicating them.

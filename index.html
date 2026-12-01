@@ -4401,6 +4401,118 @@ async function saveFile(filename, blob) {
   return true;
 }
 
+// ---------- Notes as a PDF ----------
+// Built in the browser with jsPDF (vendor/jspdf, MIT), so it works on the website and inside a
+// Claude artifact (where printing is blocked). Saved through saveFile().
+let PDFSRC = null;          // the notes on screen: { title, sub, n, mine }
+let jsPdfLib = null;
+function loadJsPdf() {
+  if (jsPdfLib) return Promise.resolve(jsPdfLib);
+  const tryLoad = src => new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = src;
+    sc.onload = () => { if (window.jspdf && window.jspdf.jsPDF) { jsPdfLib = window.jspdf.jsPDF; res(jsPdfLib); } else rej(new Error("jsPDF missing")); };
+    sc.onerror = () => { sc.remove(); rej(new Error("jsPDF didn't load")); };
+    document.head.appendChild(sc);
+  });
+  return tryLoad("vendor/jspdf/jspdf.umd.min.js").catch(() => tryLoad("https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"));
+}
+// The PDF's built-in fonts only cover Western European characters (WinAnsi), so maths and science
+// symbols are written in plain form: x² → x^2, H₂O → H2O, − → -, → → ->, √ → sqrt, Ω → ohm.
+const PDF_SUP = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "-", "ⁿ": "n", "ˣ": "x" };
+const PDF_SUB = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "₊": "+", "₋": "-", "ᵢ": "i", "ₒ": "o" };
+const PDF_MAP = { "−": "-", "–": "-", "—": " - ", "→": "->", "←": "<-", "↔": "<->", "⇌": "<=>", "≈": "~", "≠": "!=", "≤": "<=", "≥": ">=", "√": "sqrt", "π": "pi", "θ": "theta",
+  "Δ": "delta ", "α": "alpha", "β": "beta", "γ": "gamma", "λ": "lambda", "ω": "omega", "Ω": "ohm", "∠": "angle ", "∴": "therefore", "∞": "infinity", "⋅": "·", "∙": "·", "ℓ": "l",
+  "✓": "v", "✔": "v", "✗": "x", "…": "...", " ": " ", " ": " ", " ": " " };
+const PDF_OK = /^[\x20-\x7e\xa1-\xff€‚ƒ„†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ]$/;
+function pdfText(s) {
+  return String(s == null ? "" : s)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿˣ]+/g, m => "^" + (m.length > 1 ? "(" : "") + [...m].map(c => PDF_SUP[c]).join("") + (m.length > 1 ? ")" : ""))
+    .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋ᵢₒ]/g, c => PDF_SUB[c])
+    .replace(/./gu, c => PDF_OK.test(c) || c === "\t" ? c : PDF_MAP[c] != null ? PDF_MAP[c] : ([...c.normalize("NFKD")].filter(x => PDF_OK.test(x)).join("") || ""));
+}
+async function notesPdf(src) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: "pt", format: "letter" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 54, CW = W - 2 * M;
+  let y = M;
+  const ensure = h => { if (y + h > H - M - 14) { doc.addPage(); y = M; } };
+  const para = (s, o = {}) => {
+    const size = o.size || 11, lh = size * 1.4, indent = o.indent || 0;
+    doc.setFont("helvetica", o.bold ? "bold" : o.italic ? "italic" : "normal"); doc.setFontSize(size); doc.setTextColor(o.color || "#111111");
+    doc.splitTextToSize(pdfText(s), CW - indent).forEach(line => { ensure(lh); doc.text(line, M + indent, y + size); y += lh; });
+    y += o.after != null ? o.after : 4;
+  };
+  const list = (items, numbered) => items.forEach((it, i) => {
+    const mark = numbered ? `${i + 1}.` : "•", size = 11, lh = size * 1.4;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(size); doc.setTextColor("#111111");
+    const lines = doc.splitTextToSize(pdfText(it), CW - 18);
+    lines.forEach((line, j) => { ensure(lh); if (!j) doc.text(mark, M + 2, y + size); doc.text(line, M + 18, y + size); y += lh; });
+    y += 2;
+  });
+  const section = label => {
+    ensure(40); y += 10;
+    doc.setDrawColor("#cbcbc6"); doc.setLineWidth(0.75); doc.line(M, y, W - M, y); y += 8;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor("#5f5f5b"); doc.text(pdfText(label).toUpperCase(), M, y + 9, { charSpace: 0.8 }); y += 18;
+  };
+  const table = d => {
+    const cols = [""].concat(arr(d.columns)), rows = arr(d.rows); if (cols.length < 2 || !rows.length) return;
+    if (d.title) para(d.title, { bold: true, after: 2 });
+    const cw = CW / cols.length, size = 9.5, lh = size * 1.35;
+    const drawRow = (cells, head) => {
+      doc.setFont("helvetica", head ? "bold" : "normal"); doc.setFontSize(size);
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(pdfText(c), cw - 8)), h = Math.max(...wrapped.map(w => w.length)) * lh + 8;
+      ensure(h);
+      wrapped.forEach((w, i) => { doc.setFont("helvetica", head || i === 0 ? "bold" : "normal"); doc.rect(M + i * cw, y, cw, h); w.forEach((line, j) => doc.text(line, M + i * cw + 4, y + 4 + size + j * lh)); });
+      y += h;
+    };
+    doc.setDrawColor("#cbcbc6"); doc.setTextColor("#111111");
+    drawRow(cols, true); rows.forEach(r => drawRow(cols.map((_, i) => arr(r)[i] || ""), false)); y += 8;
+  };
+  const n = src.n || {};
+  // Header
+  doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor("#111111");
+  doc.splitTextToSize(pdfText(src.title), CW).forEach(line => { doc.text(line, M, y + 22); y += 28; });
+  if (src.sub) para(src.sub, { size: 10, color: "#5f5f5b", after: 2 });
+  para(`Study notes from Mento · ${niceDay(dayKey())}`, { size: 9, color: "#5f5f5b", after: 6 });
+  // Body, in the same order as the screen
+  if (n.summary) { section("The big idea"); para(n.summary, { size: 12 }); }
+  const rem = rememberList(n); if (rem.length) { section("Must remember"); list(rem, true); }
+  if (arr(n.terms).length) { section("Key terms"); arr(n.terms).forEach(x => { para(x.term || "", { bold: true, after: 0 }); para(x.def || "", { indent: 12 }); }); }
+  const pts = arr(n.points);
+  if (pts.length) {
+    const groups = pts.some(p => p.level) ? [["basic", "Start here"], ["core", "Core ideas"], ["detail", "Going deeper"]].map(([k, l]) => [l, pts.filter(p => (p.level || "core") === k)]) : [["Key points", pts]];
+    groups.forEach(([label, g]) => { if (!g.length) return; section(label); g.forEach(p => { if (p.title) para(p.title, { bold: true, after: 2 }); if (arr(p.bullets).length) list(arr(p.bullets)); if (p.body) para(p.body); }); });
+  }
+  if (arr(n.tables).length) { section("Compare"); arr(n.tables).forEach(table); }
+  if (arr(n.diagrams).length) { section("Diagrams"); arr(n.diagrams).forEach(d => { if (d.title) para(d.title, { bold: true, after: 2 }); const st = arr(d.steps); if (st.length) list(d.type === "cycle" ? st.concat([`(back to: ${st[0]})`]) : st, true); }); }
+  if (arr(n.figures).length) para("This topic also has labelled diagrams. Open the notes in Mento to see them.", { italic: true, size: 10, color: "#5f5f5b" });
+  const exs = arr(n.examples).length ? arr(n.examples) : (n.example && n.example.problem ? [n.example] : []);
+  exs.forEach((ex, i) => { section(`Worked example${exs.length > 1 ? " " + (i + 1) : ""}`); para(ex.problem || "", { bold: true }); list(arr(ex.steps), true); if (ex.answer) para("Answer: " + ex.answer, { bold: true }); });
+  if (n.deeper) { section("Deeper dive"); para(n.deeper); }
+  if (arr(n.mistakes).length) { section("Common mistakes"); list(arr(n.mistakes)); }
+  if (arr(n.memory).length) { section("Memory tricks"); list(arr(n.memory)); }
+  if (arr(n.check).length) { section("Check yourself"); arr(n.check).forEach((c, i) => { para(`${i + 1}. ${c.q || ""}`, { bold: true, after: 1 }); para("Answer: " + (c.a || ""), { indent: 14, color: "#5f5f5b" }); }); }
+  if (src.mine && src.mine.trim()) { section("Your own notes"); src.mine.trim().split(/\n+/).forEach(l => para(l)); }
+  // Footer on every page
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor("#5f5f5b");
+    doc.text(pdfText(`Mento · ${src.title}`).slice(0, 90), M, H - M + 20); doc.text(`Page ${i} of ${pages}`, W - M, H - M + 20, { align: "right" });
+  }
+  return doc.output("blob");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-pdf]");
+  if (!b || !PDFSRC) return;
+  const label = b.textContent; b.disabled = true; b.textContent = "Making PDF…";
+  try {
+    const blob = await notesPdf(PDFSRC);
+    const name = `mento-notes-${String(PDFSRC.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "notes"}.pdf`;
+    if (await saveFile(name, blob)) toast("PDF saved");
+  } catch (er) { toast("The PDF couldn't be made. Check your connection and try again."); }
+  b.disabled = false; b.textContent = label;
+});
+
 // ---------- Backup / restore ----------
 function storeBytes() { try { return (localStorage.getItem(KEY) || "").length * 2; } catch (e) { return 0; } }
 function renderDataCard() {
@@ -4495,7 +4607,9 @@ function renderNotes(ctx, n) {
     ${(n.styles || []).length ? `<div class="row">${n.styles.map(id => styleById(id) ? `<span class="tag">${esc(styleById(id).name)}</span>` : "").join("")}</div>` : ""}
     ${canRedo && (old || styleChanged) ? `<div class="card"><p class="small">${old ? "These notes were made before the latest improvements (more complete coverage and labeled diagrams)." : "Your learning style changed since these notes were written."}</p><button class="btn soft" id="nRedo">${old ? "Regenerate with improvements" : "Rewrite for my style"}</button></div>` : ""}
     ${notesBody(n)}
-    <button class="btn" id="nQuiz">Quiz me on this</button>`;
+    <button class="btn" id="nQuiz">Quiz me on this</button>
+    <button class="btn ghost" data-pdf>Download as PDF</button>`;
+  PDFSRC = { title, sub: ctx.key ? `${ctx.sj} · ${gLabel(ctx.g)}${ctx.unit ? " · " + ctx.unit : ""}` : (t ? t.subject : ""), n };
   $("nBack").onclick = () => showHub(ctx);
   if ($("nRedo")) $("nRedo").onclick = () => openNotes(ctx, true);
   $("nQuiz").onclick = () => { const tt = hubTopic(ctx); if (ctx.key) genQuiz(ctx); else if (tt) startDiag(tt.id); };
@@ -4679,6 +4793,7 @@ function renderCustom() {
   const t = mineById(CN.id); if (!t) return nav("scan");
   const n = S.notes[t.id];
   const qa = (t.qa || []).slice(-6);
+  PDFSRC = { title: t.name, sub: t.subject, n, mine: t.myNotes || "" };
   $("notes").innerHTML = `
     <div class="row"><button class="x" id="cBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">Scan · My notes</span></div>
     ${CN.editTitle ? `<div class="row" style="flex-wrap:nowrap"><input type="text" id="cTitleIn" maxlength="60" value="${esc(t.name)}" style="font:800 22px var(--display)"><button class="cb on" id="cTitleOk">Save</button></div>`
@@ -4689,6 +4804,7 @@ function renderCustom() {
       <button class="btn" id="cQuiz">Quiz me</button>
       <button class="btn soft" id="cAsk">${CN.ask ? "Hide questions" : "Ask a question"}</button>
       <button class="btn soft" id="cAdd">Add material</button>
+      ${n ? `<button class="btn ghost" data-pdf>Download as PDF</button>` : ""}
     </div>
     ${CN.busy ? `<div class="card"><div class="status"><span class="spin"></span><span id="cMsg">${esc(CN.busy)}</span></div><button class="btn ghost" id="cStop">Stop</button></div>` : ""}
     <p class="err" id="cErr" hidden></p>

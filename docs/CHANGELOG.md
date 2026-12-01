@@ -19,6 +19,11 @@
 - **Accessibility:** the axe-core WCAG 2.1 A/AA audit is now clean in light and dark mode (two issues fixed) and runs in CI.
 - **No third-party requests:** fonts and the PDF reader are self-hosted with their licenses. A test checks this.
 - **Privacy notice** in the app and in `docs/PRIVACY.md`, kept in sync by the build.
+- **Download notes as a PDF** (lesson notes and scanned notes):
+  - The PDF is built in the browser with jsPDF (self-hosted, MIT), so it works on the website, offline, and inside Claude, where printing is blocked.
+  - It includes every section of the notes, plus your own notes.
+  - Maths and science symbols are written in plain form (x^2, H2O, ->).
+  - A test reads the PDF back to confirm the text is in it.
 
 
 ## 2026-11-30 (evening): curriculum check against the Ministry site

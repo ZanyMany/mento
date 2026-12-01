@@ -3,10 +3,10 @@
 // - Other same-origin files, fonts and pdf.js: cache first, refreshed in the background.
 // - Never caches POST requests (AI generation), so nothing a student writes is stored here.
 // Bump VERSION when the list of core files changes.
-const VERSION = "mento-v2";
+const VERSION = "mento-v3";
 const CORE = ["./", "./index.html", "./server-sampler.js", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png",
   "./fonts/archivo-400-900-latin.woff2", "./fonts/archivo-400-900-latin-ext.woff2", "./fonts/ibm-plex-mono-500-latin.woff2", "./fonts/ibm-plex-mono-500-latin-ext.woff2",
-  "./fonts/ibm-plex-mono-600-latin.woff2", "./fonts/ibm-plex-mono-600-latin-ext.woff2"];
+  "./fonts/ibm-plex-mono-600-latin.woff2", "./fonts/ibm-plex-mono-600-latin-ext.woff2", "./vendor/jspdf/jspdf.umd.min.js"];
 const RUNTIME_HOSTS = ["cdnjs.cloudflare.com"];   // only used if vendor/pdfjs is missing
 
 self.addEventListener("install", e => {

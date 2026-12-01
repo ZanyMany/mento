@@ -176,6 +176,17 @@ const lastEv = await page.evaluate(() => Q.lastEv);
 check(lastEv && lastEv.c === 2 && Number.isFinite(lastEv.t) && lastEv.src === "mixed", "confidence and answer time are recorded");
 await page.evaluate(() => { Q = null; openTest(S.tests[0].id); });
 
+// ---- notes download as a PDF ----
+const symbols = await page.evaluate(() => [pdfText("x² + 2x³"), pdfText("H₂O → 2H₂ + O₂"), pdfText("10⁻³ m, −5 ≈ √25 Ω, café, 3 × 4 = 12°")]);
+check(symbols[0] === "x^2 + 2x^3" && symbols[1] === "H2O -> 2H2 + O2" && symbols[2] === "10^(-3) m, -5 ~ sqrt25 ohm, café, 3 × 4 = 12°", "maths and science symbols are written in plain form for the PDF: " + JSON.stringify(symbols));
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, "Science|10|Chemistry|Balancing chemical equations");
+await page.click("#hubNotes");
+check(await page.isVisible("#notes [data-pdf]"), "notes have a Download as PDF button");
+const [pdfDl] = await Promise.all([page.waitForEvent("download"), page.click("#notes [data-pdf]")]);
+const pdfBytes = (await import("fs")).readFileSync(await pdfDl.path());
+check(/\.pdf$/.test(pdfDl.suggestedFilename()) && pdfBytes.slice(0, 5).toString() === "%PDF-" && pdfBytes.length > 2000, `notes download as a real PDF (${pdfDl.suggestedFilename()}, ${pdfBytes.length} bytes)`);
+await page.evaluate(() => nav("today"));
+
 // ---- Word documents are read in the browser ----
 const docxB64 = makeDocx(["Photosynthesis makes glucose.", "Chlorophyll & light: <key> ideas"]).toString("base64");
 const docxOut = await page.evaluate(async b64 => {
