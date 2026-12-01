@@ -20,9 +20,59 @@ window.MENTO_FEEDBACK_EMAIL = "";</script>
 <script src="server-sampler.js"></script>
 <title>mento.</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<!-- Fonts are served from this site (fonts/), not Google, so no student data goes to a third party. SIL Open Font License: fonts/OFL-*.txt -->
+<style>
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(fonts/archivo-400-900-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-weight: 400 900;
+  font-stretch: 62% 125%;
+  font-display: swap;
+  src: url(fonts/archivo-400-900-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/ibm-plex-mono-500-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url(fonts/ibm-plex-mono-500-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/ibm-plex-mono-600-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'IBM Plex Mono';
+  font-style: normal;
+  font-weight: 600;
+  font-display: swap;
+  src: url(fonts/ibm-plex-mono-600-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+</style>
 <style>
 /* Layout: single column on flat concrete grey, hard 1px black rules, square corners, expanded grotesk for headings, one ink colour */
 :root {
@@ -184,6 +234,19 @@ details.unitgrp .lsn .unit { padding-block: 11px }
 .fb.neutral { background: var(--card); border-color: var(--edge) } .fb.neutral h3 { color: var(--ink) }
 .fbtools { display: flex; flex-wrap: wrap; gap: 6px 16px } .fbtools .linkbtn { font-size: 13px; color: var(--muted) }
 .reportbox { display: flex; flex-direction: column; gap: 8px } .reportbox .row { flex-wrap: wrap; gap: 8px }
+.confrow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px } .confrow .row { gap: 6px; flex-wrap: wrap } .confrow .cb.on { background: var(--ink); color: var(--paper) }
+.ptset .field { margin-top: 10px } .ptset .lsel { display: flex; flex-wrap: wrap; gap: 6px }
+.mform { display: flex; flex-direction: column; gap: 12px; width: 100% }
+.mrow { display: flex; flex-direction: column; gap: 6px; font-weight: 600; line-height: 1.35 }
+.mrow select { font: 600 16px var(--body); padding: 12px; border-radius: 10px; border: 1px solid var(--edge); background: var(--card); color: var(--ink); width: 100% }
+.mrow select.right, .mrow input.right { border-color: var(--good); background: var(--good-bg) } .mrow select.wrong, .mrow input.wrong { border-color: var(--bad); background: var(--bad-bg) }
+.explain { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px } .explain .cb.on { background: var(--ink); color: var(--paper) }
+.achs { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px }
+.ach { border: 1px dashed var(--line); border-radius: 10px; padding: 10px; display: flex; flex-direction: column; gap: 2px; color: var(--muted) }
+.ach b { font-size: 14px } .ach span { font-size: 12px; line-height: 1.35 } .ach.got { border: 1px solid var(--edge); color: var(--ink); background: var(--paper) }
+.rwline p { margin: 0 }
+.prose h3 { margin: 10px 0 0 } .prose p { margin: 0; line-height: 1.55 } .prose li.sub { margin-left: 18px }
+.unitstudy { display: block; margin: 10px 0 6px; font-weight: 700 }
 .next .go, .lrow .go { appearance: none; border: 1px solid var(--edge); background: var(--card); color: var(--ink); border-radius: 999px; padding: 8px 14px; font: 700 14px var(--body); cursor: pointer; white-space: nowrap }
 .next .rec .go { grid-row: 1 / span 2; grid-column: 2 }
 .next .rec.top b { font-size: 17px }
@@ -239,6 +302,9 @@ details.acc > summary:focus-visible { outline: 3px solid var(--hi); outline-offs
 details.acc .accb { padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px; border-top: 1px solid var(--line); padding-top: 14px }
 #units.nested { display: flex; flex-direction: column; gap: 10px }
 details.unitgrp { border: 1px solid var(--line); border-radius: 14px; background: var(--paper) }
+/* The unit checkbox sits beside the expandable header, not inside it, so screen readers can reach both. */
+.ugwrap { position: relative } .ugwrap > .ck { position: absolute; left: 14px; top: 18px; z-index: 1 }
+.ugwrap details.unitgrp > summary { padding-left: 52px }
 details.unitgrp > summary { padding: 14px }
 details.unitgrp .lsn { padding: 0 14px 6px; border-top: 1px solid var(--line) }
 .ob-opts .opt { display: flex; align-items: center; gap: 12px }
@@ -495,12 +561,12 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <p class="muted small" id="scanDesc">Photos of your notes, a PDF of slides or a worksheet, or text you paste. You'll get organized notes with diagrams, plus a quiz, saved here to come back to.</p>
       <div class="srcbtns" id="srcBtns">
         <button class="srcb" id="srcPhoto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Photos</button>
-        <button class="srcb" id="srcFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>PDF or file</button>
+        <button class="srcb" id="srcFile"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h6"/></svg>PDF, Word or file</button>
         <button class="srcb" id="srcText"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>Paste text</button>
       </div>
       <input type="file" id="photoIn" accept="image/*" multiple hidden>
-      <input type="file" id="fileIn" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,.txt,.md,audio/*" multiple hidden>
-      <input type="file" id="addIn" accept="application/pdf,image/*,text/plain,.txt,.md" multiple hidden>
+      <input type="file" id="fileIn" accept="application/pdf,image/png,image/jpeg,image/webp,text/plain,.txt,.md,.docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document,audio/*" multiple hidden>
+      <input type="file" id="addIn" accept="application/pdf,image/*,text/plain,.txt,.md,.docx" multiple hidden>
       <textarea id="pasteIn" aria-label="Paste text" hidden maxlength="40000" placeholder="Paste typed notes, an article, or a transcript of a lecture or voice memo"></textarea>
       <div class="srclist" id="srcList" hidden></div>
       <button class="btn" id="analyzeBtn" hidden>Make my notes</button>
@@ -545,6 +611,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <div class="field"><span>How you learn <span class="muted small" style="font-weight:400">(pick any)</span></span><div class="row" id="styleChips"></div></div>
       <div class="field"><span>Curriculum</span><div class="seg" data-p="region"></div></div>
       <div class="field"><span>Grade</span><div class="seg" data-p="grade"></div></div>
+      <button class="switchrow" id="gamify" role="switch" aria-checked="true"><span><b>XP and achievements</b><span class="muted small">Show levels and achievements for real learning. Turn off if you'd rather not see them.</span></span><span class="sw" aria-hidden="true"></span></button>
+      <button class="switchrow" id="askConf" role="switch" aria-checked="true"><span><b>Ask how sure I am</b><span class="muted small">After each answer, tap Guessed, Unsure or Sure. Lucky guesses count less, and confident mistakes get flagged.</span></span><span class="sw" aria-hidden="true"></span></button>
       <button class="switchrow" id="otherGrades" role="switch" aria-checked="true"><span><b>Show other grades</b><span class="muted small">Include earlier grades' lessons for review</span></span><span class="sw" aria-hidden="true"></span></button>
       <div class="field"><span>Course level</span><div class="seg" data-p="level"></div></div>
       <div class="field"><span>Your goal</span><div class="seg" data-p="goal"></div></div>
@@ -556,6 +624,14 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       <label class="field"><span>What do you struggle with?</span><textarea id="pFocus" maxlength="300" placeholder="e.g. word problems, remembering dates, balancing equations"></textarea></label>
       </div>
     </details>
+    <div class="card" id="rwCard" hidden><span class="label">Rewards</span>
+      <div class="row top"><h3 id="rwLevel"></h3><span class="label" id="rwXp"></span></div>
+      <div class="meter" aria-hidden="true"><i id="rwBar" style="width:0"></i></div>
+      <p class="muted small">XP comes only from correct answers you worked out yourself: no hints, not guesses, not rushed. Lessons reaching Solid earn a bonus.</p>
+      <div class="achs" id="rwAch"></div></div>
+    <div class="card"><span class="label">Privacy</span>
+      <ul class="tips"><li>No account: Mento never asks for your name, email or school.</li><li>Your tests, notes and answers are stored only in this browser.</li><li>No ads, tracking or analytics.</li><li>AI features send only what that task needs. Built-in practice sends nothing.</li></ul>
+      <button class="btn ghost" id="privBtn">Read the privacy notice</button></div>
     <div class="card" id="fbCard"><span class="label">Feedback</span>
       <h3>Tell us what's working and what isn't</h3>
       <label class="field"><span class="sr">Your feedback</span><textarea id="fbText" maxlength="2000" placeholder="What helped? What was confusing? What's missing for your next test?"></textarea></label>
@@ -578,17 +654,21 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   <section id="quiz" class="view" hidden>
     <div class="qtop"><button class="x" id="quitBtn" aria-label="Quit quiz"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg></button><div class="bar"><i id="qBar" style="width:0"></i></div><span class="label" id="qCount"></span></div>
     <div class="row top"><span class="label" id="qTimer" hidden></span></div>
-    <div class="row top"><span class="label" id="qMeta"></span><span class="lvl" id="qLvl" aria-label="Difficulty"></span></div>
+    <div class="row top"><span class="label" id="qMeta"></span><span class="lvl" id="qLvl" role="img" aria-label="Difficulty"></span></div>
     <div class="q" id="qText"></div>
     <div class="opts" id="qOpts"></div>
     <div class="hintrow" id="qHintRow" hidden><button class="linkbtn" id="qHint">Show a hint</button><p class="hinttext" id="qHintText" hidden></p></div>
     <div class="fb" id="fb" hidden aria-live="polite">
       <h3 id="fbTitle"></h3>
+      <div class="confrow" id="fbConf" hidden><span class="small" id="fbConfQ">How sure were you?</span>
+        <div class="row" role="group" aria-labelledby="fbConfQ"><button class="cb" data-c="0">Guessed</button><button class="cb" data-c="1">Unsure</button><button class="cb" data-c="2">Sure</button></div></div>
       <p class="trap" id="fbTrap" hidden></p>
       <p class="how" id="fbHow"></p>
       <p class="how" id="fbMore" hidden></p>
       <button class="btn" id="fbNext">Next</button>
-      <div class="fbtools"><button class="linkbtn" id="fbSimpler" hidden>Explain it more simply</button><button class="linkbtn" id="fbReport">Report a problem with this question</button></div>
+      <p class="muted small" id="fbSrc" hidden></p>
+      <div class="explain" id="fbExplain" hidden><span class="small">Explain it:</span><button class="cb" data-x="simpler">More simply</button><button class="cb" data-x="steps">Step by step</button><button class="cb" data-x="example">Another example</button><button class="cb" data-x="detail">In more detail</button></div>
+      <div class="fbtools"><button class="linkbtn" id="fbReport">Report a problem with this question</button></div>
       <div class="reportbox" id="fbReportBox" hidden><span class="small">What's wrong with it?</span>
         <div class="row"><button class="cb" data-why="wrong">The answer is wrong</button><button class="cb" data-why="unclear">It's unclear</button><button class="cb" data-why="offtopic">Not on my course</button></div></div>
     </div>
@@ -684,6 +764,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   <section id="cards" class="view" hidden></section>
   <section id="tdetail" class="view" hidden></section>
   <section id="progress" class="view" hidden></section>
+  <section id="privacy" class="view" hidden></section>
   <section id="write" class="view" hidden></section>
 
   <section id="qset" class="view" hidden>
@@ -762,6 +843,10 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const num = (q, a, why, more = {}) => Object.assign({ ty: "num", q, a: typeof a === "number" ? fmt(a, 6) : String(a), w: [], why, tol: 1e-6 }, more);
   const tf = (q, truth, why, more = {}) => Object.assign({ ty: "tf", q, a: truth ? "True" : "False", w: [truth ? "False" : "True"], why }, more);
   const fill = (q, a, alt, why, more = {}) => Object.assign({ ty: "fill", q, a, alt: alt || [], w: [], why }, more);
+  // match(): 3-6 [left, right] pairs. multi(): 2-4 numeric parts, each like num() ({ q, a, unit, tol, check }).
+  const match = (q, pairs, why, more = {}) => Object.assign({ ty: "match", q, pairs, a: pairs.map(x => `${x[0]} → ${x[1]}`).join("; "), w: [], why }, more);
+  const multi = (q, parts, why, more = {}) => Object.assign({ ty: "multi", q, parts: parts.map(x => Object.assign({ tol: 1e-6 }, x, { a: typeof x.a === "number" ? fmt(x.a, 6) : String(x.a) })),
+    a: parts.map(x => `${x.q.replace(/\?$/, "")}: ${typeof x.a === "number" ? fmt(x.a, 6) : x.a}${x.unit ? " " + x.unit : ""}`).join("; "), w: [], why }, more);
   const bank = items => T => Object.assign({}, T.pick(items));
 
   function add(key, skills) { BANK[key] = skills; }
@@ -779,13 +864,13 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     return { skills, qs };
   }
   root.MentoBank = { add, build, has: k => !!BANK[k], keys: () => Object.keys(BANK),
-    _b: { add, K, mc, num, tf, fill, bank, show, sup, sub, p, pt, frac, fracVal, poly, lin, paren, round, fmt, gcd, MINUS } };
+    _b: { add, K, mc, num, tf, fill, match, multi, bank, show, sup, sub, p, pt, frac, fracVal, poly, lin, paren, round, fmt, gcd, MINUS } };
 })(typeof window !== "undefined" ? window : globalThis);
 
 // ---- Grade 9 & 10 mathematics (MTH1W, MPM2D) ----
 // Every calculation question is generated from a formula, so its answer is computed, not written.
 (function (B) {
-  const { K, mc, num, tf, bank, show, sup, p, frac, fracVal, poly, lin, paren, pt, round, MINUS, gcd } = B;
+  const { K, mc, num, tf, match, multi, bank, show, sup, p, frac, fracVal, poly, lin, paren, pt, round, MINUS, gcd } = B;
 
   // ---------------- Grade 9: Number ----------------
   B.add(K("Math", 9, "Number", "Rational numbers & operations"), {
@@ -798,11 +883,11 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       T => { const b = T.nz(-9, 9), q = T.nz(-9, 9), a = b * q;
         return num(`Calculate: ${show(a)} ÷ ${p(b)}`, q, `${(a < 0) === (b < 0) ? "Same signs give a positive" : "Different signs give a negative"}: ${show(a)} ÷ ${p(b)} = ${show(q)}.`); }] },
     b: { name: "Fraction operations", tip: "To add or subtract fractions, use a common denominator, then add the numerators. To multiply, multiply tops and bottoms. Always simplify.", g: [
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * d + c * b, D = b * d, cands = [[a + c, b + d], [a + c, b * d], [N, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} + ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Common denominator ${D}: ${a}/${b} = ${a * d}/${D} and ${c}/${d} = ${c * b}/${D}. Add the numerators: ${N}/${D}${frac(N, D) !== `${N}/${D}` ? ` = ${frac(N, D)}` : ""}. Adding the tops and the bottoms separately is a common mistake.`); },
-      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, 8), c = T.int(1, 8);
+      T => { const b = T.int(2, 9), d = T.int(2, 9), a = T.int(1, b - 1), c = T.int(1, d - 1); if (gcd(a, b) !== 1 || gcd(c, d) !== 1) return null;
         const N = a * c, D = b * d, cands = [[a * d, b * c], [a + c, b + d], [a * c, b + d]].filter(([n, m]) => n * D !== N * m);
         return mc(`Calculate: ${a}/${b} × ${c}/${d}`, frac(N, D), cands.map(([n, m]) => frac(n, m)),
           `Multiply the numerators and the denominators: (${a} × ${c})/(${b} × ${d}) = ${N}/${D}${frac(N, D) !== `${N}/${D}` ? `, which simplifies to ${frac(N, D)}` : ""}.`); }] },
@@ -977,6 +1062,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Math", 9, "Linear relations", "Equation of a line (y = mx + b)"), {
     a: { name: "Reading y = mx + b", tip: "In y = mx + b, m is the slope and b is the y-intercept (where the line crosses the y-axis).", g: [
+      T => { const ms = T.shuffle([-3, -2, -1, 1, 2, 3, 4]).slice(0, 3), bs = ms.map(() => T.nz(-6, 6));
+        return match("Match each line to its slope.", ms.map((m, i) => [`y = ${lin(m, bs[i])}`, `slope ${show(m)}`]), "In y = mx + b, the slope is the number multiplying x.", { d: 1 }); },
       T => { const m = T.nz(-6, 6), b = T.nz(-9, 9), ask = T.pick(["slope", "y-intercept"]);
         return num(`What is the ${ask} of y = ${lin(m, b)}?`, ask === "slope" ? m : b, `In y = mx + b, m = ${show(m)} is the slope and b = ${show(b)} is the y-intercept.`, { d: 1 }); },
       T => { const m = T.nz(-5, 5), b = T.int(-9, 9), x = T.nz(-5, 5);
@@ -1055,6 +1142,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const TRIPLES = [[3, 4, 5], [5, 12, 13], [8, 15, 17], [7, 24, 25], [6, 8, 10], [9, 12, 15], [20, 21, 29]];
   B.add(K("Math", 9, "Geometry & measurement", "Pythagorean theorem"), {
     a: { name: "Finding the hypotenuse", tip: "c² = a² + b², where c is the hypotenuse (the side opposite the right angle). Square the legs, add, then square-root.", g: [
+      T => { const [a, b, c] = T.pick(TRIPLES), k = T.pick([1, 2]);
+        return multi(`A right-triangle garden has legs of ${a * k} m and ${b * k} m.`, [{ q: "a) How long is the hypotenuse?", a: c * k, unit: "m", check: `sqrt(${a * k}^2+${b * k}^2)` }, { q: "b) What is the perimeter of the garden?", a: (a + b + c) * k, unit: "m" }],
+          `a) c² = ${a * k}² + ${b * k}² = ${c * c * k * k}, so c = ${c * k} m. b) Perimeter = ${a * k} + ${b * k} + ${c * k} = ${(a + b + c) * k} m. Part b needs your answer from part a.`, { d: 3 }); },
       T => { const [a, b, c] = T.pick(TRIPLES), k = T.pick([1, 1, 2, 3]);
         return num(`A right triangle has legs ${a * k} cm and ${b * k} cm. How long is the hypotenuse?`, c * k, `c² = ${a * k}² + ${b * k}² = ${a * a * k * k} + ${b * b * k * k} = ${c * c * k * k}. c = √${c * c * k * k} = ${c * k} cm.`, { unit: "cm", check: `sqrt(${a * k}^2+${b * k}^2)`, d: 1 }); },
       T => { const a = T.int(2, 15), b = T.int(2, 15), r = round(Math.hypot(a, b), 1);
@@ -1117,6 +1207,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       T => { const P = T.int(5, 50) * 100, r = T.pick([2, 3, 4, 5, 6, 8]), t = T.int(1, 6), I = P * r / 100 * t;
         return num(`How much simple interest does $${P} earn at ${r}% per year for ${t} years, in dollars?`, I.toFixed(2), `I = Prt = ${P} × ${r / 100} × ${t} = $${I.toFixed(2)}.`, { tol: 0.011, d: 1 }); }] },
     b: { name: "Compound interest", tip: "A = P(1 + i)ⁿ: interest is added each period and then earns interest itself.", g: [
+      T => { const P = T.int(5, 30) * 100, r = T.pick([3, 4, 5, 6]), t = T.int(2, 6), A = P * Math.pow(1 + r / 100, t);
+        return multi(`$${P} is invested at ${r}% per year, compounded annually, for ${t} years.`, [{ q: "a) What is it worth at the end, in dollars?", a: A.toFixed(2), tol: 0.02, check: `${P}*(1+${r}/100)^${t}` }, { q: "b) How much interest did it earn, in dollars?", a: (A - P).toFixed(2), tol: 0.02, check: `${P}*(1+${r}/100)^${t}-${P}` }],
+          `a) A = ${P}(1 + ${r / 100})${sup(t)} ≈ $${A.toFixed(2)}. b) Interest = A − P = ${A.toFixed(2)} − ${P} ≈ $${(A - P).toFixed(2)}.`, { d: 3 }); },
       T => { const P = T.int(5, 50) * 100, r = T.pick([2, 3, 4, 5, 6, 8]), t = T.int(2, 10), A = P * Math.pow(1 + r / 100, t);
         return num(`$${P} is invested at ${r}% per year, compounded annually. What is it worth after ${t} years, in dollars?`, A.toFixed(2), `A = ${P}(1 + ${r / 100})${sup(t)} = ${P} × ${(1 + r / 100).toFixed(2)}${sup(t)} ≈ $${A.toFixed(2)}.`, { tol: 0.02, check: `${P}*(1+${r}/100)^${t}`, d: 3 }); },
       T => tf(`At the same rate, compound interest earns more than simple interest over ${T.int(2, 10)} years.`, true, "With compounding, earlier interest also earns interest, so the total grows faster after the first year.")] }
@@ -1176,6 +1269,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Math", 10, "Linear systems", "Linear systems word problems"), {
     a: { name: "Setting up two equations", tip: "Define two variables, write one equation for each fact (a count and a value), then solve.", g: [
+      T => { const pa = T.int(8, 15), ps = T.int(3, pa - 2), a = T.int(20, 120), st = T.int(20, 120);
+        return multi(`A play sold ${a + st} tickets and collected $${pa * a + ps * st}. Adult tickets cost $${pa} and student tickets $${ps}.`, [{ q: "a) How many adult tickets were sold?", a }, { q: "b) How many student tickets were sold?", a: st }],
+          `Let a = adults, s = students. a + s = ${a + st} and ${pa}a + ${ps}s = ${pa * a + ps * st}. Substituting s = ${a + st} − a gives ${pa - ps}a = ${(pa - ps) * a}, so a = ${a} and s = ${st}.`, { d: 3 }); },
       T => { const pa = T.int(8, 15), ps = T.int(3, pa - 2), a = T.int(20, 120), s = T.int(20, 120);
         return num(`A play sold ${a + s} tickets for $${pa * a + ps * s}. Adults paid $${pa} and students $${ps}. How many adult tickets were sold?`, a, `a + s = ${a + s} and ${pa}a + ${ps}s = ${pa * a + ps * s}. Substitute s = ${a + s} − a: ${pa}a + ${ps}(${a + s} − a) = ${pa * a + ps * s}, so ${pa - ps}a = ${(pa - ps) * a} and a = ${a}.`, { d: 3 }); },
       T => { const x = T.int(5, 40), y = T.int(1, x - 1);
@@ -1285,6 +1381,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const vf = (a, h, k) => `y = ${a === 1 ? "" : a === -1 ? MINUS : show(a)}${paren("x", -h)}²${k ? ` ${k < 0 ? MINUS : "+"} ${Math.abs(k)}` : ""}`;
   B.add(K("Math", 10, "Quadratics", "Graphing quadratics & vertex form"), {
     a: { name: "Vertex & axis of symmetry", tip: "In y = a(x − h)² + k, the vertex is (h, k) and the axis of symmetry is x = h. Watch the sign: (x − 3) means h = 3.", g: [
+      T => { const hs = T.shuffle([-4, -3, -2, -1, 1, 2, 3, 4]).slice(0, 3), ks = hs.map(() => T.int(-6, 6)), as = hs.map(() => T.pick([1, -1, 2]));
+        return match("Match each parabola to its vertex.", hs.map((h, i) => [vf(as[i], h, ks[i]), pt(h, ks[i])]), "In y = a(x − h)² + k the vertex is (h, k). Watch the sign inside the brackets.", { d: 2 }); },
       T => { const a = T.pick([1, -1, 2, -2, 3]), h = T.nz(-6, 6), k = T.int(-8, 8); if (h === k || h === -k) return null;
         return mc(`What is the vertex of ${vf(a, h, k)}?`, pt(h, k), [pt(-h, k), pt(h, -k), pt(k, h)], `Vertex form y = a(x − h)² + k has vertex (h, k). Here ${paren("x", -h)} means h = ${show(h)}, so the vertex is ${pt(h, k)}.`); },
       T => { const a = T.pick([1, -1, 2, -3]), h = T.nz(-6, 6), k = T.int(-8, 8);
@@ -1393,6 +1491,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Math", 10, "Trigonometry", "Trigonometry word problems"), {
     a: { name: "Angles of elevation", tip: "The angle of elevation is measured up from the horizontal. Sketch the right triangle and label opposite, adjacent and hypotenuse.", g: [
+      T => { const L = T.int(4, 12), th = T.int(55, 80), h = round(L * Math.sin(D(th)), 1), d = round(L * Math.cos(D(th)), 1);
+        return multi(`A ${L} m ladder leans against a wall at ${th}° to the ground.`, [{ q: "a) How high up the wall does it reach (one decimal)?", a: h.a, unit: "m", tol: h.tol, check: `${L}*sin(${th})` }, { q: "b) How far is its base from the wall (one decimal)?", a: d.a, unit: "m", tol: d.tol, check: `${L}*cos(${th})` }],
+          `a) Height = ${L} × sin ${th}° ≈ ${h.a} m (the opposite side). b) Distance = ${L} × cos ${th}° ≈ ${d.a} m (the adjacent side).`, { d: 3 }); },
       T => { const d = T.int(10, 60), th = T.int(15, 65), r = round(d * Math.tan(D(th)), 1);
         return num(`From ${d} m away, the angle of elevation to the top of a tree is ${th}°. How tall is the tree, to one decimal place?`, r.a, `tan ${th}° = height ÷ ${d}, so height = ${d} × tan ${th}° ≈ ${r.a} m.`, { unit: "m", tol: r.tol, check: `${d}*tan(${th})` }); },
       T => { const L = T.int(3, 12), th = T.int(55, 80), r = round(L * Math.sin(D(th)), 1);
@@ -1404,7 +1505,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
 // ---- Grade 9 & 10 science (SNC1W, SNC2D) ----
 (function (B) {
-  const { K, mc, num, tf, fill, bank, show, sup, sub, round, MINUS, gcd } = B;
+  const { K, mc, num, tf, fill, match, multi, bank, show, sup, sub, round, MINUS, gcd } = B;
 
   // ---------------- Chemistry data (first 20 elements) ----------------
   // [Z, symbol, name, most common mass number]
@@ -1499,6 +1600,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Science", 9, "Chemistry", "The periodic table & families"), {
     a: { name: "Chemical families", tip: "Group 1: alkali metals (very reactive). Group 2: alkaline earth metals. Group 17: halogens (reactive non-metals). Group 18: noble gases (unreactive).", g: [
+      T => { const pick = ["Alkali metals", "Alkaline earth metals", "Halogens", "Noble gases"].map(f => T.pick(Object.keys(FAMILY).filter(sy => FAMILY[sy] === f)));
+        return match("Match each element to its family.", pick.map(sy => [cap(EL.find(e => e[1] === sy)[2]), FAMILY[sy]]), "Group 1: alkali metals. Group 2: alkaline earth metals. Group 17: halogens. Group 18: noble gases.", { d: 2 }); },
       T => { const s = T.pick(Object.keys(FAMILY)), n = EL.find(e => e[1] === s)[2], fam = FAMILY[s];
         return mc(`Which family does ${n} (${s}) belong to?`, fam, ["Alkali metals", "Alkaline earth metals", "Halogens", "Noble gases"].filter(x => x !== fam), `${cap(n)} is in the ${fam.toLowerCase()} family.`); },
       T => bank([tf("Noble gases rarely react because their outer shell is full.", true, "A full valence shell is stable, so noble gases don't need to gain, lose or share electrons."),
@@ -1584,6 +1687,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const I_ = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
   B.add(K("Science", 9, "Physics", "Ohm's law"), {
     a: { name: "Using V = IR", tip: "Ohm's law: V = I × R (volts = amps × ohms). Rearranged: I = V ÷ R and R = V ÷ I.", g: [
+      T => { const V = T.pick([6, 9, 12, 24, 120]), R = V === 120 ? T.pick([12, 15, 20, 24, 30, 40]) : T.pick([2, 3, 4, 6, 8, 12]), r = round(V / R, 2), P = round(V * V / R, 1);
+        return multi(`A ${V} V source is connected to a ${R} Ω heating element.`, [{ q: "a) What current flows (two decimals)?", a: r.a, unit: "A", tol: r.tol, check: `${V}/${R}` }, { q: "b) What is the power (one decimal)?", a: P.a, unit: "W", tol: P.tol, check: `${V}*${V}/${R}` }],
+          `a) I = V ÷ R = ${V} ÷ ${R} ≈ ${r.a} A. b) P = VI = ${V} × ${(V / R).toFixed(3)} ≈ ${P.a} W.`, { d: 3 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40); return num(`A current of ${I} A flows through a ${R} Ω resistor. What is the voltage?`, B.fmt(I * R, 2), `V = IR = ${I} × ${R} = ${B.fmt(I * R, 2)} V.`, { unit: "V", tol: 0.01, d: 1 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40), V = I * R; return num(`A ${B.fmt(V, 2)} V battery is connected to a ${R} Ω resistor. What current flows?`, I, `I = V ÷ R = ${B.fmt(V, 2)} ÷ ${R} = ${I} A.`, { unit: "A", tol: 0.01 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40), V = I * R; return num(`A device draws ${I} A from a ${B.fmt(V, 2)} V source. What is its resistance?`, R, `R = V ÷ I = ${B.fmt(V, 2)} ÷ ${I} = ${R} Ω.`, { unit: "Ω", tol: 0.01, d: 2 }); }] },
@@ -1626,6 +1732,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     a: { name: "Power", tip: "Power P = V × I, in watts (W). It's the rate energy is used.", g: [
       T => { const V = T.pick([3, 6, 9, 12, 120]), I = T.pick(I_); return num(`A device runs on ${V} V and draws ${I} A. What is its power?`, B.fmt(V * I, 2), `P = VI = ${V} × ${I} = ${B.fmt(V * I, 2)} W.`, { unit: "W", tol: 0.01, d: 1 }); }] },
     b: { name: "Energy & cost", tip: "Energy (kWh) = power (kW) × time (h). Cost = energy × price per kWh. 1000 W = 1 kW.", g: [
+      T => { const P = T.pick([500, 1000, 1200, 1500, 2000]), h = T.int(1, 8), c = T.pick([8, 10, 12, 15]), E = P / 1000 * h;
+        return multi(`A ${P} W space heater runs for ${h} h. Electricity costs ${c}¢ per kWh.`, [{ q: "a) How much energy does it use?", a: B.fmt(E, 3), unit: "kWh", tol: 0.001 }, { q: "b) What does that cost, in cents?", a: B.fmt(E * c, 2), unit: "¢", tol: 0.01 }],
+          `a) ${P} W = ${P / 1000} kW, and ${P / 1000} × ${h} = ${B.fmt(E, 3)} kWh. b) ${B.fmt(E, 3)} × ${c}¢ = ${B.fmt(E * c, 2)}¢.`, { d: 3 }); },
       T => { const P = T.pick([60, 100, 500, 1000, 1200, 1500, 2000]), h = T.int(1, 10), E = P / 1000 * h;
         return num(`A ${P} W appliance runs for ${h} h. How much energy does it use, in kWh?`, B.fmt(E, 3), `${P} W = ${P / 1000} kW. E = ${P / 1000} × ${h} = ${B.fmt(E, 3)} kWh.`, { unit: "kWh", tol: 0.001 }); },
       T => { const P = T.pick([500, 1000, 1200, 1500, 2000]), h = T.int(1, 8), c = T.pick([8, 10, 12, 15]), E = P / 1000 * h, cost = E * c;
@@ -1828,6 +1937,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Science", 10, "Chemistry", "Types of chemical reactions"), {
     a: { name: "Classifying reactions", tip: "Synthesis: A + B → AB. Decomposition: AB → A + B. Single displacement: A + BC → AC + B. Double displacement: AB + CD → AD + CB. Combustion: a fuel + O₂ → CO₂ + H₂O.", g: [
+      T => { const types = T.shuffle(["Synthesis", "Decomposition", "Single displacement", "Double displacement", "Combustion"]).slice(0, 4), es = types.map(ty => T.pick(EQS.filter(e => e.type === ty)));
+        return match("Match each reaction to its type.", es.map(e => [eqText(e.L, e.R), e.type]), "Synthesis: A + B → AB. Decomposition: AB → A + B. Single displacement: A + BC → AC + B. Double displacement: AB + CD → AD + CB. Combustion: fuel + O₂ → CO₂ + H₂O.", { d: 3 }); },
       T => { const e = T.pick(EQS), types = ["Synthesis", "Decomposition", "Single displacement", "Double displacement", "Combustion"];
         return mc(`What type of reaction is this? ${eqText(e.L, e.R)}`, e.type, types.filter(x => x !== e.type), {
           Synthesis: "Two reactants combine into one product.", Decomposition: "One reactant breaks into two or more products.", "Single displacement": "An element replaces another element in a compound.",
@@ -1862,6 +1973,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     ["Ribosome", "Make proteins"], ["Cell membrane", "Controls what enters and leaves the cell"], ["Cell wall", "Supports and protects plant cells"], ["Vacuole", "Stores water and nutrients"]];
   B.add(K("Science", 10, "Biology", "Cell structure & organelles"), {
     a: { name: "Organelle functions", tip: "Nucleus: DNA and control. Mitochondria: energy. Chloroplasts: photosynthesis. Ribosomes: proteins. Membrane: controls entry and exit. Cell wall: support (plants).", g: [
+      T => { const pick = T.shuffle(ORG).slice(0, 4); return match("Match each organelle to its job.", pick.map(([o, f]) => [o, f]), pick.map(([o, f]) => `${o}: ${f.toLowerCase()}`).join(". ") + ".", { d: 2 }); },
       T => { const [o, f] = T.pick(ORG); return mc(`What is the main job of the ${o.toLowerCase()}?`, f, T.shuffle(ORG.filter(x => x[0] !== o)).slice(0, 3).map(x => x[1]), `${o}: ${f.toLowerCase()}.`); },
       T => { const [o, f] = T.pick(ORG); return mc(`Which organelle does this: ${f.toLowerCase()}?`, o, T.shuffle(ORG.filter(x => x[0] !== o)).slice(0, 3).map(x => x[0]), `That's the ${o.toLowerCase()}.`); }] },
     b: { name: "Plant vs animal cells", tip: "Plant cells have a cell wall, chloroplasts and one large central vacuole. Animal cells have none of these, but both have a nucleus, membrane, mitochondria and ribosomes.", g: [bank([
@@ -1988,6 +2100,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Science", 10, "Physics", "Lenses & the human eye"), {
     a: { name: "The thin lens equation", tip: "1/f = 1/dₒ + 1/dᵢ. Magnification m = hᵢ/hₒ = −dᵢ/dₒ. A converging lens with the object beyond F makes a real, inverted image.", g: [
+      T => { const f = T.int(5, 20), dO = f + T.int(3, 30), di = 1 / (1 / f - 1 / dO), r = round(di, 1), m = round(di / dO, 2);
+        return multi(`An object is ${dO} cm from a converging lens with a focal length of ${f} cm.`, [{ q: "a) How far from the lens is the image (one decimal)?", a: r.a, unit: "cm", tol: r.tol, check: `1/(1/${f}-1/${dO})` }, { q: "b) What is the size of the magnification, dᵢ ÷ dₒ (two decimals)?", a: m.a, tol: 0.011, check: `(1/(1/${f}-1/${dO}))/${dO}` }],
+          `a) 1/dᵢ = 1/${f} − 1/${dO}, so dᵢ ≈ ${r.a} cm. b) m = dᵢ ÷ dₒ = ${r.a} ÷ ${dO} ≈ ${m.a}.`, { d: 3 }); },
       T => { const f = T.int(5, 20), dO = f + T.int(3, 30), di = 1 / (1 / f - 1 / dO), r = round(di, 1);
         return num(`An object is ${dO} cm from a converging lens with focal length ${f} cm. How far from the lens is the image, to one decimal?`, r.a, `1/dᵢ = 1/${f} − 1/${dO}, so dᵢ ≈ ${r.a} cm.`, { unit: "cm", tol: r.tol, check: `1/(1/${f}-1/${dO})`, d: 3 }); },
       T => { const ho = T.int(2, 10), m = T.pick([0.5, 1.5, 2, 2.5, 3]), hi = ho * m; return num(`An object ${ho} cm tall forms an image ${B.fmt(hi, 2)} cm tall. What is the size of the magnification?`, B.fmt(m, 2), `m = hᵢ ÷ hₒ = ${B.fmt(hi, 2)} ÷ ${ho} = ${m}.`, { tol: 0.01 }); }] },
@@ -1999,6 +2114,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
 
   B.add(K("Science", 10, "Physics", "The electromagnetic spectrum"), {
     a: { name: "Order of the spectrum", tip: "From longest wavelength (lowest frequency, lowest energy) to shortest: radio, microwave, infrared, visible, ultraviolet, X-ray, gamma.", g: [
+      T => { const U = T.shuffle([["Radio waves", "Broadcasting radio and TV"], ["Microwaves", "Heating food and cell signals"], ["Infrared", "TV remotes and thermal cameras"], ["Ultraviolet", "Sterilizing equipment"], ["X-rays", "Imaging bones"], ["Gamma rays", "Treating cancer"]]).slice(0, 4);
+        return match("Match each type of EM radiation to a common use.", U, U.map(([a, b]) => `${a}: ${b.toLowerCase()}`).join(". ") + ".", { d: 2 }); },
       T => { const S = ["radio waves", "microwaves", "infrared", "visible light", "ultraviolet", "X-rays", "gamma rays"], i = T.int(0, 5), j = T.int(i + 1, 6), hi = T.r() < 0.5;
         const ans = hi ? S[j] : S[i];
         return mc(`Which has ${hi ? "higher" : "lower"} frequency: ${S[i]} or ${S[j]}?`, cap(ans), [cap(hi ? S[i] : S[j]), "They have the same frequency"], `Order from low to high frequency: ${S.join(", ")}.`); },
@@ -2036,7 +2153,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const MAX_EVENTS = 120;
   // How much one answer tells us. A true/false guess is right half the time, so it counts for
   // less; typed answers and written responses can't be guessed, so they count for more.
-  const TYPE_W = { tf: 0.55, mc: 0.85, match: 0.9, num: 1.1, fill: 1.05, written: 1.25 };
+  const TYPE_W = { tf: 0.55, mc: 0.85, match: 1.0, num: 1.1, fill: 1.05, multi: 1.2, written: 1.25 };
   const DIFF_W = { 1: 0.8, 2: 1, 3: 1.25 };
   const RECENCY = 0.92;            // each older answer counts 8% less than the next one
   const PRIOR_RIGHT = 1, PRIOR_WRONG = 1.5;   // pessimistic prior: one right answer is not proof
@@ -2046,7 +2163,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const dayStart = t => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
   const daysBetween = (a, b) => Math.round((dayStart(b) - dayStart(a)) / DAY);
   const pct = x => Math.round(x * 100);
-  const credit = e => e.ty === "written" ? clamp(Number(e.w) || 0, 0, 1) : (e.ok ? (e.h ? 0.5 : 1) : 0);
+  // Credit for one answer. Written, matching and multi-step answers carry a partial score (w).
+  // A correct answer that needed a hint, or that the student says was a guess, counts half.
+  const credit = e => (e.ty === "written" || e.ty === "match" || e.ty === "multi") && e.w != null ? clamp(Number(e.w) || 0, 0, 1) : (e.ok ? (e.h || e.c === 0 ? 0.5 : 1) : 0);
 
   function addEvents(store, key, meta, events) {
     const rec = store[key] || (store[key] = { ev: [] });
@@ -2115,6 +2234,9 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       trend = { from, to, sessions: big.length, dir: to - from >= 0.1 ? "up" : from - to >= 0.1 ? "down" : "flat" };
     }
     const hintRate = ev.filter(e => e.h).length / n;
+    // Wrong answers the student was sure about point to a misconception, not a slip.
+    const confidentWrong = ev.slice(-20).filter(e => !e.ok && e.c === 2).length;
+    const secs = ev.reduce((a, e) => a + (Number(e.t) || 0), 0);
     const confidence = n < MIN_ANSWERS ? "low" : (n < 12 || distinctDays < 2) ? "medium" : "high";
 
     let status;
@@ -2125,7 +2247,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     else status = "solid";
     const LABEL = { early: "Too early to tell", fading: "Due for review", weak: "Needs work", developing: "Developing", solid: "Solid" };
     return { status, label: LABEL[status], answers: n, sessions: sess.length, days: distinctDays, mastery, current, retention, daysSince, lastAt: last,
-      confidence, recurring, skills, trend, hintRate, stability: stab };
+      confidence, recurring, skills, trend, hintRate, stability: stab, confidentWrong, secs };
   }
 
   // One plain-language sentence explaining a topic estimate.
@@ -2133,6 +2255,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     if (st.status === "new") return `You haven't practised ${name} yet.`;
     if (st.status === "early") return `Only ${st.answers} answer${st.answers === 1 ? "" : "s"} on ${name} so far, which is too few to tell how well you know it.`;
     if (st.recurring.length) { const r = st.recurring[0]; return `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.`; }
+    if (st.confidentWrong >= 2) return `You were sure about ${st.confidentWrong} answers on ${name} that turned out wrong. That usually means a misconception worth clearing up.`;
     if (st.status === "fading") return `You did well on ${name}, but it's been ${st.daysSince} days, so it's likely slipping.`;
     if (st.trend && st.trend.dir !== "flat") return `Your accuracy on ${name} went ${st.trend.dir === "up" ? "up" : "down"} from ${pct(st.trend.from)}% to ${pct(st.trend.to)}% over your last ${st.trend.sessions} sessions.`;
     if (st.status === "solid") return `${name} looks solid across ${st.sessions} session${st.sessions === 1 ? "" : "s"} on ${st.days} different day${st.days === 1 ? "" : "s"}.`;
@@ -2182,6 +2305,8 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
     if (weakest && weakest.st.current < 0.6) reasons.push({ tone: "bad", text: `${weakest.name} is your weakest lesson (about ${pct(weakest.st.current)}% on recent practice).` });
     const rec = L.find(l => l.st.recurring.length);
     if (rec) { const r = rec.st.recurring[0]; reasons.push({ tone: "warn", text: `In ${rec.name}, you've missed ${r.skill} in ${r.missed} of your last ${r.of} tries.` }); }
+    const sureWrong = L.reduce((a, l) => a + (l.st.confidentWrong || 0), 0);
+    if (sureWrong >= 2) reasons.push({ tone: "warn", text: `${sureWrong} recent wrong answers were ones you felt sure about. Read those explanations closely.` });
     if (stale.length) reasons.push({ tone: "warn", text: `You haven't practised ${names(stale)} in a week or more.` });
     if (hintRate >= 0.25 && allEv.length >= 8) reasons.push({ tone: "warn", text: `You used hints on ${pct(hintRate)}% of answers. On the test there are none, so try a few without.` });
     if (practiceAcc !== null) reasons.push({ tone: practiceAcc >= 0.7 ? "good" : "warn", text: `Last practice test: ${practice.got}/${practice.n}.` });
@@ -2215,6 +2340,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
         priority: base * urgency * (doneToday ? 0.45 : 1) });
       if (st.status === "new") { if (onTest) push("diagnose", 1.0, `${it.name} is on ${tn} (${when}) and you haven't practised it yet.`); return; }
       if (st.recurring.length) { const r = st.recurring[0]; push("mistakes", 1.1, `You've missed ${r.skill} in ${r.missed} of your last ${r.of} tries. Practise it with new questions.`); }
+      else if (st.confidentWrong >= 2) push("practice", 1.05, `You were sure about ${st.confidentWrong} answers on ${it.name} that were wrong, which suggests a misconception. Practise it and read the explanations.`);
       if (st.status === "weak") push("practice", 1.0, `Your recent answers on ${it.name} put you at about ${pct(st.current)}%${onTest ? `, and it's on ${tn} ${when}` : ""}.`);
       else if (st.status === "early") push("practice", 0.8, `You've only answered ${st.answers} question${st.answers === 1 ? "" : "s"} on ${it.name}. A few more will show where you stand.`);
       else if (st.status === "fading") push("review", 0.85, `You were doing well on ${it.name}, but it's been ${st.daysSince} days. A quick review keeps it from slipping.`);
@@ -2300,11 +2426,28 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       if (Math.abs(v - target) > tol) return { ok: false, why: `answer ${q.a} but check gives ${v}` };
     }
     if (q.ty === "num" && !isFinite(parseNumber(q.a))) return { ok: false, why: "numeric answer missing" };
+    if (q.ty === "match") {
+      const P = q.pairs || [];
+      if (P.length < 3 || P.length > 6) return { ok: false, why: "matching needs 3-6 pairs" };
+      const L = P.map(x => normText(x[0])), R = P.map(x => normText(x[1]));
+      if (L.some(x => !x) || R.some(x => !x) || new Set(L).size !== L.length || new Set(R).size !== R.length) return { ok: false, why: "matching pairs must be distinct" };
+    }
+    if (q.ty === "multi") {
+      const P = q.parts || [];
+      if (P.length < 2 || P.length > 4) return { ok: false, why: "multi-step needs 2-4 parts" };
+      for (const part of P) { const r = validateQuestion(Object.assign({ ty: "num" }, part)); if (!r.ok) return { ok: false, why: "part: " + r.why }; }
+    }
     if (q.ty === "mc" && q.w && q.w.length) {
       const all = [q.a].concat(q.w).map(normText);
       if (new Set(all).size !== all.length) return { ok: false, why: "duplicate options" };
     }
     return { ok: true };
+  }
+  // Grade a matching or multi-step answer: share of pairs / parts right.
+  function gradeParts(q, values) {
+    if (q.ty === "match") { const right = q.pairs.filter((pr, i) => normText(values[i]) === normText(pr[1])).length; return { w: right / q.pairs.length, right, of: q.pairs.length }; }
+    if (q.ty === "multi") { const right = q.parts.filter((pt, i) => numericMatch(values[i], pt.a, pt.tol)).length; return { w: right / q.parts.length, right, of: q.parts.length }; }
+    return null;
   }
   // Is the correct option conspicuously the longest? (a common give-away in generated MCQs)
   function longestAnswerBias(qs) {
@@ -2318,7 +2461,7 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
   const subjectOf = (key, rec) => /\|/.test(key) ? key.replace(/^US:/, "").split("|")[0] : String((rec && rec.subject) || "Your notes").split(" · ")[0];
   function stat(list) {
     return { answers: list.length, sessions: new Set(list.map(e => e.sid || e.at)).size, days: new Set(list.map(e => dayStart(e.at))).size,
-      acc: list.length ? list.reduce((a, e) => a + credit(e), 0) / list.length : null };
+      acc: list.length ? list.reduce((a, e) => a + credit(e), 0) / list.length : null, mins: Math.round(list.reduce((a, e) => a + (Number(e.t) || 0), 0) / 60) };
   }
   function progress(store, now = Date.now()) {
     const all = Object.entries(store || {}).filter(([k]) => !/^test:/.test(k)).map(([key, rec]) => ({ key, name: rec.name || key, subject: subjectOf(key, rec),
@@ -2349,8 +2492,50 @@ mark.kt { background: var(--hi-soft); color: var(--ink); font-weight: 700; paddi
       .sort((a, b) => (a.st.retention || 0) - (b.st.retention || 0));
   }
 
-  root.MentoEngine = { progress, dueForReview, addEvents, topicState, explainTopic, readiness, recommend, sessions, evalExpr, parseNumber, numericMatch, textMatch,
-    normText, fingerprint, validateQuestion, longestAnswerBias, BANDS, MIN_ANSWERS };
+  // ---- Rewards (optional) ----------------------------------------------------------------
+  // XP is computed from the evidence log, never stored, so it can't be inflated. Only answers that
+  // show real learning earn it: correct, no hint, not marked as a guess, and not rushed (3+ s when
+  // timed). At most 20 answers per lesson per day count, so repetition can't farm XP.
+  const LEVEL_XP = n => 50 * n * (n + 1);          // XP needed to reach level n+1
+  const ACH = [
+    { id: "first10", name: "First steps", desc: "Answer 10 questions" },
+    { id: "solid1", name: "Solid ground", desc: "Get a lesson to Solid" },
+    { id: "solid5", name: "Five solid", desc: "Get 5 lessons to Solid" },
+    { id: "spaced", name: "Spaced out", desc: "Practise on 3 different days in one week" },
+    { id: "comeback", name: "Comeback", desc: "Raise a lesson's accuracy by 20 points across sessions" },
+    { id: "ptest", name: "Dress rehearsal", desc: "Finish a practice test" },
+    { id: "approach", name: "Getting ready", desc: "Bring a test to Approaching readiness" },
+    { id: "strong", name: "Strong preparation", desc: "Bring a test to Strong preparation" },
+    { id: "streak7", name: "Steady week", desc: "Study 7 days in a row" }
+  ];
+  function rewards(store, extra = {}, now = Date.now()) {
+    const all = Object.entries(store || {}).filter(([k]) => !/^test:/.test(k)).map(([key, rec]) => ({ key, ev: (rec.ev || []).filter(e => !e.void) }));
+    let xp = 0;
+    all.forEach(({ ev }) => {
+      const perDay = {};
+      ev.forEach(e => {
+        const day = dayStart(e.at); perDay[day] = (perDay[day] || 0) + 1;
+        if (perDay[day] > 20) return;
+        const c = credit(e), rushed = e.t != null && e.t < 3;
+        if (c > 0 && !e.h && e.c !== 0 && !rushed) xp += Math.round((5 + 5 * ((e.d || 2) - 1)) * c);
+      });
+    });
+    const states = all.map(t => topicState({ ev: t.ev }, now));
+    const solid = states.filter(st => st.status === "solid").length;
+    xp += 50 * solid;
+    const answers = all.reduce((a, t) => a + t.ev.length, 0);
+    const weekDays = new Set(all.flatMap(t => t.ev.filter(e => e.at >= now - 7 * DAY).map(e => dayStart(e.at)))).size;
+    const got = {
+      first10: answers >= 10, solid1: solid >= 1, solid5: solid >= 5, spaced: weekDays >= 3,
+      comeback: states.some(st => st.trend && st.trend.to - st.trend.from >= 0.2),
+      ptest: (extra.practiceRuns || 0) > 0, approach: (extra.bestBandStep || 0) >= 3, strong: (extra.bestBandStep || 0) >= 4, streak7: (extra.bestStreak || 0) >= 7
+    };
+    let level = 1; while (xp >= LEVEL_XP(level)) level++;
+    return { xp, level, from: LEVEL_XP(level - 1), to: LEVEL_XP(level), achievements: ACH.map(a => Object.assign({ got: !!got[a.id] }, a)) };
+  }
+
+  root.MentoEngine = { rewards, progress, dueForReview, addEvents, topicState, explainTopic, readiness, recommend, sessions, evalExpr, parseNumber, numericMatch, textMatch,
+    normText, fingerprint, validateQuestion, gradeParts, longestAnswerBias, BANDS, MIN_ANSWERS };
 })(typeof window !== "undefined" ? window : globalThis);
 </script>
 <script>
@@ -2716,12 +2901,13 @@ function bankNotes(t) {
   return { builtin: true, v: NOTES_V, summary: `The key ideas for ${t.name}, written for Mento's built-in practice. Every question in this lesson's quizzes uses one of these.`,
     points: Object.values(t.skills).map(k => ({ level: "core", title: k.name, bullets: k.tip.split(/(?<=\.)\s+/).filter(Boolean) })) };
 }
-const topicById = id => (typeof id === "string" && id.startsWith("b:") ? bankTopic(id.slice(2)) : null) || TOPICS.find(t => t.id === id) || (S.mine || []).find(t => t.id === id) || Object.values(S.gen || {}).find(t => t.id === id) || Object.values(S.ptests || {}).find(t => t.id === id);
+const MIXC = {};      // mixed practice sets, in memory only
+const topicById = id => (typeof id === "string" && id.startsWith("mix:") ? MIXC[id] : null) || (typeof id === "string" && id.startsWith("b:") ? bankTopic(id.slice(2)) : null) || TOPICS.find(t => t.id === id) || (S.mine || []).find(t => t.id === id) || Object.values(S.gen || {}).find(t => t.id === id) || Object.values(S.ptests || {}).find(t => t.id === id);
 const status = s => s >= .75 ? "solid" : s >= .4 ? "shaky" : "missing";
 const statusWord = { solid:"Got it", shaky:"Shaky", missing:"Not yet" };
 const statusColor = { solid:"var(--good)", shaky:"var(--warn)", missing:"var(--bad)" };
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write","tdetail","progress"];
+const VIEWS = ["v-today","v-lessons","v-scan","v-you"], FLOWS = ["quiz","lesson","gen","results","onboard","obDone","hub","notes","qset","tplan","cards","write","tdetail","progress","privacy"];
 function toast(msg) { const t = document.createElement("div"); t.className = "toast"; t.textContent = msg; document.body.append(t); setTimeout(() => t.remove(), 1600); }
 
 // ---------- Navigation ----------
@@ -2769,9 +2955,14 @@ function recordAnswer(t, q, ok, extra = {}) {
     const l = tst && tst.lessons.find(x => { const m = MentoEngine.normText(x.u); return m && (m === n || n.includes(m) || m.includes(n)); });
     if (l) { key = l.key; name = l.u; }
   }
-  if (!key) return;
-  MentoEngine.addEvents(S.mastery, key, { name, subject: t.subject }, [{ at: Date.now(), sid: (Q && Q.sid) || Date.now(), s: skill, d: q.d || 2, ok: !!ok,
-    ty: q.ty || "mc", h: !!extra.h, src: Q && Q.mode === "drill" ? "drill" : t.practice ? "practice" : Q && Q.isReview ? "review" : "quiz", fp: MentoEngine.fingerprint(q) }]);
+  if (q.lk) { key = q.lk; name = q.ln; }          // mixed practice: credit the lesson the question came from
+  if (!key) return null;
+  const ev = { at: Date.now(), sid: (Q && Q.sid) || Date.now(), s: q.sk || skill, d: q.d || 2, ok: !!ok, ty: q.ty || "mc", h: !!extra.h,
+    src: Q && Q.mode === "drill" ? "drill" : t.practice ? "practice" : t.mixed ? "mixed" : Q && Q.isReview ? "review" : "quiz", fp: MentoEngine.fingerprint(q) };
+  if (extra.w != null) ev.w = extra.w;
+  if (extra.t != null) ev.t = extra.t;
+  MentoEngine.addEvents(S.mastery, key, { name, subject: t.subject }, [ev]);
+  return ev;
 }
 function testReadiness(tst) {
   return MentoEngine.readiness(tst.lessons.map(l => ({ key: l.key, name: l.u, rec: S.mastery[l.key] })), { practice: (S.practiceRuns || {})[tst.id] });
@@ -2822,6 +3013,241 @@ function icsFor(tst) {
   return ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Mento//Study plan//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH", ...ev, "END:VCALENDAR"].join("\r\n") + "\r\n";
 }
 
+// ---------- Whole-unit study: questions and notes for every lesson on a test ----------
+// Lessons the student hasn't opened yet have no questions. With AI on, write them before practice
+// (three lessons per request) and save each lesson's set, so its own quiz is ready afterwards too.
+const missingLessons = tst => { const o = ptDefaults(tst); return tst.lessons.filter(l => o.lessons.includes(l.key) && !lessonTopic(l.key)); };
+function materialBlock(tst, what) {
+  const mats = testMaterials(tst);
+  return mats.length ? `
+The student chose their own study material for this test (below). Base the ${what} on it first; where it doesn't cover a lesson, use course knowledge.
+=== Student's material ===
+${mats.map(t => sourceText(t)).join("\n\n").slice(0, 30000)}
+=== End of material ===
+` : "";
+}
+async function writeLessonSets(tst, lessons, onMsg, signal) {
+  const R = REGION_TEXT[tst.region || "CA"];
+  let written = 0;
+  for (let i = 0; i < lessons.length; i += 3) {
+    const batch = lessons.slice(i, i + 3);
+    onMsg(`Writing questions for ${batch.map(l => l.u).join(", ")} (${Math.min(i + 3, lessons.length)} of ${lessons.length} lessons)…`);
+    const prompt = `Write practice questions for ${R.who} studying for a unit test.
+Course: ${gLabel(tst.g)}, ${tst.course}. Write questions for EACH of these lessons, as taught in ${R.std}:
+${batch.map((l, j) => `- skill id "L${j}": ${l.u}${l.unit ? ` (unit: ${l.unit})` : ""}`).join("\n")}
+Use exactly these skills, one per lesson, with the ids above, each named after its lesson. This replaces the rule below about three skills with ids "a", "b", "c".
+Write 8 questions for each lesson (${8 * batch.length} in total), from easy to hard.
+${materialBlock(tst, "questions")}
+` + quizRules(8 * batch.length);
+    const out = await sampler.json(prompt, { signal, cache: false });
+    const t = toTopic(out);
+    batch.forEach((l, j) => {
+      const id = "L" + j, qs = t.qs.filter(q => q.k === id).map(q => Object.assign({}, q, { k: "a" }));
+      if (qs.length < 3) return;
+      const sk = t.skills[id] || { name: l.u, tip: "" };
+      S.gen[l.key] = { id: "L" + Date.now().toString(36) + j, key: l.key, subject: `${tst.sj} · Gr ${tst.g}${l.unit ? " · " + l.unit : ""}`, name: l.u,
+        skills: { a: { name: sk.name, tip: sk.tip } }, qs, ctx: { key: l.key, sj: tst.sj, g: tst.g, u: l.u, unit: l.unit || "", region: tst.region || "CA" } };
+      written++;
+    });
+    save();
+  }
+  return written;
+}
+async function prepareAndRun(tst, sim) {
+  const missing = missingLessons(tst);
+  if (missing.length && sampler) {
+    $("genLabel").textContent = testName(tst); $("genTitle").textContent = sim ? "Practice test" : "Mixed practice";
+    $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "questions for every lesson";
+    hubCtx = null; flow("gen");
+    genCtl = new AbortController();
+    try { await writeLessonSets(tst, missing, m => { $("genMsg").textContent = m; }, genCtl.signal); }
+    catch (e) {
+      if (e && e.code === "cancelled") return;
+      if (!ptReady(tst).length) { $("genStatus").hidden = true; $("genErr").textContent = ERR[e.code] || "The questions couldn't be written. Go back and try again."; $("genErr").hidden = false; $("genStop").textContent = "Back"; return; }
+      toast("Some lessons couldn't be written, so practice covers the others");
+    }
+  }
+  runMix(tst, sim);
+}
+
+// Review notes for every lesson on a test (AI), or the built-in key ideas combined (no AI).
+const testNotesSig = tst => tst.lessons.map(l => l.key).join(",") + "|" + (tst.materials || []).join(",");
+function builtinTestNotes(tst) {
+  const pts = [], terms = [], remember = [], seen = new Set();
+  tst.lessons.forEach(l => {
+    const own = S.notes[l.key], t = lessonTopic(l.key);
+    if (own) {
+      pts.push({ level: "core", title: l.u, bullets: [own.summary].concat(arr(own.points).map(p => p.title).filter(Boolean)).filter(Boolean).slice(0, 6) });
+      arr(own.terms).forEach(x => { const k = String(x.term || "").toLowerCase(); if (k && !seen.has(k)) { seen.add(k); terms.push(x); } });
+      rememberList(own).slice(0, 2).forEach(r => remember.push(r));
+    } else if (t) pts.push({ level: "core", title: l.u, bullets: Object.values(t.skills).map(k => `${k.name}: ${k.tip}`) });
+    else pts.push({ level: "core", title: l.u, bullets: ["No notes for this lesson yet. Open the lesson to make some."] });
+  });
+  return { builtin: true, summary: `Review notes for ${testName(tst)}, covering all ${tst.lessons.length} lessons on the test.`, remember, terms: terms.slice(0, 24), points: pts };
+}
+async function openTestNotes(tst, force = false) {
+  const key = "test:" + tst.id, have = S.notes[key];
+  if (have && have.sig === testNotesSig(tst) && !force) return renderTestNotes(tst, have);
+  if (!sampler) return renderTestNotes(tst, builtinTestNotes(tst));
+  $("genLabel").textContent = testName(tst); $("genTitle").textContent = "Notes for every lesson";
+  $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "review notes";
+  hubCtx = null; flow("gen"); genCtl = new AbortController();
+  $("genMsg").textContent = `Writing review notes for all ${tst.lessons.length} lessons…`;
+  const R = REGION_TEXT[tst.region || "CA"];
+  const prompt = `Write review notes for ${R.who} studying for a unit test.
+Course: ${gLabel(tst.g)}, ${tst.course}. Test: ${testName(tst)}. The lessons on the test, in order:
+${tst.lessons.map((l, i) => `${i + 1}. ${l.u}${l.unit ? ` (unit: ${l.unit})` : ""}`).join("\n")}
+Cover EVERY lesson, as taught in ${R.std}. Reply with only JSON in this shape:
+{"summary":"3-4 sentences tying the lessons together","remember":["8-12 must-know facts from across the test"],"terms":[{"term":"word","def":"one-sentence definition"}],
+"points":[{"level":"core","title":"exact lesson name","bullets":["4-6 short bullets: the key ideas, formulas and methods of that lesson"]}],
+"examples":[{"problem":"a typical test problem","steps":["short step"],"answer":"answer"}],"mistakes":["a common mistake and how to avoid it"],"memory":["a memory trick"],"check":[{"q":"a quick question","a":"its answer"}]}
+Rules: exactly one "points" entry per lesson, in the order above, titled with the lesson's name. 10-20 key terms. 2-3 worked examples from the lessons most likely to have calculations or multi-step answers. One "check" question per lesson. Keep bullets short. Everything must be factually correct. ${R.conv}
+${materialBlock(tst, "notes")}
+${profileText()}`;
+  try {
+    const o = await sampler.json(prompt, { signal: genCtl.signal, cache: false });
+    const c = (v, n = 400) => String(v == null ? "" : v).trim().slice(0, n);
+    const n = { v: NOTES_V, sig: testNotesSig(tst), summary: c(o.summary, 900), remember: arr(o.remember).map(x => c(x)).filter(Boolean).slice(0, 15),
+      terms: arr(o.terms).map(x => ({ term: c(x && x.term, 80), def: c(x && x.def) })).filter(x => x.term).slice(0, 30),
+      points: arr(o.points).map(p => ({ level: "core", title: c(p && p.title, 120), bullets: arr(p && p.bullets).map(b => c(b, 300)).filter(Boolean).slice(0, 8) })).filter(p => p.title).slice(0, 30),
+      examples: arr(o.examples).map(x => ({ problem: c(x && x.problem), steps: arr(x && x.steps).map(s => c(s, 300)).slice(0, 10), answer: c(x && x.answer, 200) })).filter(x => x.problem).slice(0, 4),
+      mistakes: arr(o.mistakes).map(x => c(x)).filter(Boolean).slice(0, 10), memory: arr(o.memory).map(x => c(x)).filter(Boolean).slice(0, 10),
+      check: arr(o.check).map(x => ({ q: c(x && x.q), a: c(x && x.a) })).filter(x => x.q).slice(0, 30) };
+    if (!n.summary || !n.points.length) throw { code: "bad_shape" };
+    S.notes[key] = n; save(); renderTestNotes(tst, n);
+  } catch (e) {
+    if (e && e.code === "cancelled") return;
+    $("genStatus").hidden = true; $("genErr").textContent = e.code === "bad_shape" ? "The notes came back incomplete. Go back and try again." : (ERR[e.code] || "Something went wrong while writing the notes. Try again.");
+    $("genErr").hidden = false; $("genStop").textContent = "Back";
+  }
+}
+function renderTestNotes(tst, n) {
+  const mats = testMaterials(tst).length;
+  $("notes").innerHTML = `
+    <div class="row"><button class="x" id="tnBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">${esc(testName(tst))}</span></div>
+    <h1>Notes for every lesson</h1>
+    <p class="muted small">${tst.lessons.length} lessons · ${n.builtin ? "built-in key ideas for each lesson" : `written by AI${mats ? ", from your chosen notes first" : ""}. Check anything that doesn't match your class`}</p>
+    ${notesBody(n)}
+    <button class="btn" id="tnPractise">Practise all ${tst.lessons.length} lessons</button>
+    <button class="btn ghost" data-pdf>Download as PDF</button>
+    ${n.builtin ? "" : `<button class="btn ghost" id="tnRedo">Write these notes again</button>`}`;
+  PDFSRC = { title: `${testName(tst)}: notes for every lesson`, sub: `${tst.course || tst.sj} · ${tst.lessons.length} lessons`, n };
+  $("tnBack").onclick = () => openTest(tst.id);
+  $("tnPractise").onclick = () => prepareAndRun(tst, false);
+  if ($("tnRedo")) $("tnRedo").onclick = () => openTestNotes(tst, true);
+  flow("notes"); window.scrollTo(0, 0);
+}
+
+// ---------- Study materials chosen for a test ----------
+const testMaterials = tst => (tst.materials || []).map(id => (S.mine || []).find(t => t.id === id)).filter(t => t && t.qs && t.qs.length);
+function materialsCard(tst) {
+  const mine = S.mine || [];
+  if (!mine.length) return `<div class="card"><span class="label">Your study materials</span><p class="muted small">Scan or paste your notes, a study guide or a worksheet in the Scan tab, then choose them here. Practice for this test will then include questions from them.</p><button class="btn ghost" id="tdScan">Add study material</button></div>`;
+  const sel = new Set(tst.materials || []);
+  return `<div class="card"><span class="label">Your study materials for this test</span>
+    <p class="muted small">Chosen materials add questions from your own notes to mixed practice and practice tests${sampler ? ", and new AI practice tests are written from them first" : ""}.</p>
+    <div class="lsel" id="tdMat">${mine.map(t => `<button class="cb${sel.has(t.id) ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${sel.has(t.id)}">${esc(t.name)}</button>`).join("")}</div></div>`;
+}
+function wireMaterials(tst) {
+  if ($("tdScan")) $("tdScan").onclick = () => nav("scan");
+  if ($("tdMat")) $("tdMat").querySelectorAll(".cb").forEach(b => b.onclick = () => {
+    const cur = new Set(tst.materials || []), id = b.dataset.id; cur.has(id) ? cur.delete(id) : cur.add(id);
+    tst.materials = [...cur]; save(); openTest(tst.id);
+  });
+}
+
+// ---------- Where a question came from (shown after answering) ----------
+// Separates what's supported by the student's own material from course knowledge and AI-written content.
+function originOf(t) { return t.builtin || TOPICS.includes(t) ? "builtin" : (S.mine || []).includes(t) ? "notes" : "ai"; }
+function qOrigin(t, q) {
+  if (q.src === "notes") return "Source: your notes.";
+  if (q.src === "course") return "Source: course knowledge that isn't in your notes.";
+  return { builtin: "Source: Mento's built-in questions. The answer is worked out by Mento, not AI.", notes: "Source: written by AI from your notes. Report it if it doesn't match them.",
+    ai: "Source: written by AI for this lesson. Report it if something looks wrong." }[q.og || originOf(t)];
+}
+
+// ---------- Practice tests and mixed practice built from available question sets ----------
+// Questions come from each lesson's built-in or generated set, weighted toward weaker lessons.
+const ptDefaults = tst => Object.assign({ n: 15, mins: 15, lessons: tst.lessons.map(l => l.key) }, tst.pt || {});
+const ptReady = tst => tst.lessons.filter(l => lessonTopic(l.key)).concat(testMaterials(tst).map(t => ({ key: t.id, u: t.name })));
+function assembleMix(tst, sim) {
+  const o = ptDefaults(tst);
+  const ls = tst.lessons.filter(l => o.lessons.includes(l.key)).map(l => ({ l, t: lessonTopic(l.key) })).filter(x => x.t && x.t.qs.length)
+    .concat(testMaterials(tst).map(t => ({ l: { key: t.id, u: t.name }, t, mat: true })));
+  if (!ls.length) return null;
+  ls.forEach(x => refreshBank(x.t));
+  const weight = x => { const st = stateOf(x.l.key); return st.status === "new" ? 1.3 : 1.5 - (st.current || 0.5); };
+  const W = ls.reduce((a, x) => a + weight(x), 0), n = Math.max(ls.length, Number(o.n) || 15);
+  const want = ls.map(x => Math.max(1, Math.round(n * weight(x) / W)));
+  const skills = {}, qs = [];
+  ls.forEach((x, li) => {
+    shuffle(x.t.qs.filter(q => !isFlagged(q))).slice(0, want[li]).forEach(q => {
+      const k = `L${li}:${q.k}`, sk = x.t.skills[q.k] || { name: q.k, tip: "" };
+      skills[k] = { name: `${x.l.u}: ${sk.name}`, tip: sk.tip };
+      qs.push(Object.assign({}, q, { k, lk: x.l.key, ln: x.l.u, sk: sk.name, og: q.og || originOf(x.t) }));
+    });
+  });
+  const t = { id: `mix:${tst.id}:${Date.now().toString(36)}`, mixed: true, practice: !!sim, testId: tst.id, subject: testName(tst), name: sim ? "Practice test" : "Mixed practice", skills, qs: shuffle(qs) };
+  MIXC[t.id] = t;
+  return t;
+}
+function runMix(tst, sim) {
+  const t = assembleMix(tst, sim);
+  if (!t) { if (sim && sampler) return startPracticeTest(tst); return toast("None of the chosen lessons have questions yet"); }
+  nextQuizLen = t.qs.length; startDiag(t.id);
+  const mins = Number(ptDefaults(tst).mins) || 0;
+  if (sim && mins) { Q.timer = { end: Date.now() + mins * 60000 }; tickTimer(); }
+}
+function renderMixResults(t, log) {
+  const tst = (S.tests || []).find(x => x.id === t.testId), right = log.filter(l => l.ok && !l.void).length, n = log.filter(l => !l.void).length;
+  const per = {};
+  log.forEach(l => { if (l.void) return; const q = t.qs[l.qi], k = q.lk; (per[k] = per[k] || { name: q.ln, n: 0, got: 0 }); per[k].n++; if (l.ok) per[k].got++; });
+  $("results").innerHTML = `
+    <span class="label">${esc(t.subject)} · ${esc(t.name)}</span>
+    <div class="big">${right}<span class="muted" style="font-size:.5em">/${n}</span></div>
+    <h2>${right / Math.max(1, n) >= 0.8 ? "Strong result. Keep it fresh before the test." : right / Math.max(1, n) >= 0.6 ? "Getting there. Focus on the lessons below that slipped." : "This shows where to focus next."}</h2>
+    ${rewardsAfterHTML()}
+    <div class="card"><span class="label">By lesson</span>${Object.entries(per).map(([k, v]) => { const st = stateOf(k);
+      return `<div class="lrow"><span class="n">${esc(v.name)}</span><span class="acts"><span class="pill ${PILL[st.status]}">${esc(SHORT[st.status])}</span><b>${v.got}/${v.n}</b></span><p>${esc(MentoEngine.explainTopic(v.name, st))}</p></div>`; }).join("")}</div>
+    ${missedHTML(t, log)}
+    <p class="muted small">This is practice in Mento, not a prediction of your mark.</p>
+    ${tst ? `<button class="btn" id="mixBack">Back to ${esc(testName(tst))}</button>` : ""}
+    <button class="btn ghost" id="homeBtn">Back to today</button>`;
+  if ($("mixBack")) $("mixBack").onclick = () => openTest(tst.id);
+  $("homeBtn").onclick = () => nav("today");
+  if (t.practice) { const d = $("results").querySelector("details.more"); if (d) d.open = true; }
+  flow("results");
+}
+function practiceCard(tst) {
+  const o = ptDefaults(tst), ready = ptReady(tst), chosen = ready.filter(l => o.lessons.includes(l.key));
+  const can = chosen.length || sampler, missing = missingLessons(tst).length;
+  const note = !ready.length ? (sampler ? "Questions will be written for this test when you start." : "None of these lessons have built-in questions, and AI isn't connected here.")
+    : missing && sampler ? `Questions for the ${missing} lesson${missing === 1 ? "" : "s"} you haven't opened yet will be written when you start, so practice covers every lesson.`
+    : ready.length < tst.lessons.length ? `${ready.length} of ${tst.lessons.length} lessons have questions ready; the others need AI and are left out.` : "Questions come from every lesson, with more from the ones you're weakest on.";
+  const seg = (id, vals, cur, lab) => `<div class="seg" id="${id}">${vals.map(v => `<button class="${String(cur) === String(v) ? "on" : ""}" data-v="${v}">${esc(lab(v))}</button>`).join("")}</div>`;
+  return `<div class="card ptset"><span class="label">Practise for this test</span>
+    <p class="muted small">${esc(note)}</p>
+    <button class="btn" id="tdPT" ${can ? "" : "disabled"}>Practice test · ${o.n} questions · ${Number(o.mins) ? o.mins + " min" : "no time limit"}</button>
+    <button class="btn soft" id="tdMix" ${chosen.length || sampler ? "" : "disabled"}>Mixed practice with feedback</button>
+    <details class="more" id="ptMore"><summary>Practice test settings</summary>
+      <div class="field"><span>Questions</span>${seg("ptN", [10, 15, 20, 25], o.n, v => v)}</div>
+      <div class="field"><span>Time limit</span>${seg("ptMins", [0, 10, 20, 30, 45, 60], o.mins, v => v ? v + " min" : "None")}</div>
+      <div class="field"><span>Lessons to include</span><div class="lsel">${tst.lessons.map(l => `<button class="cb${o.lessons.includes(l.key) ? " on" : ""}" data-k="${esc(l.key)}" aria-pressed="${o.lessons.includes(l.key)}"${lessonTopic(l.key) || sampler ? "" : " disabled title=\"No questions yet\""}>${esc(l.u)}</button>`).join("")}</div></div>
+      <p class="muted small">Practice tests don't show hints or answers until the end, like the real thing.</p>
+    </details></div>`;
+}
+function wirePractice(tst) {
+  const setPt = patch => { tst.pt = Object.assign(ptDefaults(tst), patch); save(); const open = $("ptMore").open; openTest(tst.id); $("ptMore").open = open; };
+  $("tdPT").onclick = () => prepareAndRun(tst, true);
+  $("tdMix").onclick = () => prepareAndRun(tst, false);
+  $("ptN").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ n: Number(b.dataset.v) }));
+  $("ptMins").querySelectorAll("button").forEach(b => b.onclick = () => setPt({ mins: Number(b.dataset.v) }));
+  $("ptMore").querySelectorAll(".lsel .cb").forEach(b => b.onclick = () => {
+    const cur = ptDefaults(tst).lessons, k = b.dataset.k, next = cur.includes(k) ? cur.filter(x => x !== k) : cur.concat(k);
+    if (next.length) setPt({ lessons: next });
+  });
+}
+
 // ---------- Test detail: preparation estimate ----------
 let tdId = null;
 function openTest(id) {
@@ -2829,7 +3255,7 @@ function openTest(id) {
   tdId = id;
   const r = testReadiness(tst), du = daysUntil(tst.date);
   const when = du === 0 ? "today" : du === 1 ? "tomorrow" : du > 1 ? `in ${du} days` : "already passed";
-  const canPT = !!(sampler || (S.ptests[tst.id] && S.ptests[tst.id].lessonsSig === tst.lessons.map(l => l.key).join(",")));
+
   $("tdetail").innerHTML = `
     <div class="row"><button class="x" id="tdBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">${esc(tst.course || tst.sj)}</span></div>
     <div><h1>${esc(testName(tst))}</h1><p class="muted" style="margin-top:6px">${esc(niceDay(tst.date))} · ${esc(when)} · ${tst.lessons.length} lesson${tst.lessons.length === 1 ? "" : "s"}</p></div>
@@ -2842,18 +3268,21 @@ function openTest(id) {
         ${canPractise(l.key) ? `<button class="go cb" data-i="${i}">Practise</button>` : ""}</span>
         ${l.st.status === "new" ? "" : `<p>${esc(MentoEngine.explainTopic(l.name, l.st))}</p>`}</div>`).join("")}
       ${!sampler && r.lessons.some(l => !canPractise(l.key)) ? `<p class="muted small">Lessons without a Practise button need Mento's AI to write questions, which isn't connected in this version of the app.</p>` : ""}</div>
-    ${canPT ? `<button class="btn" id="tdPT">Take a timed practice test</button>` : ""}
-    <button class="btn soft" id="tdCal">Add study days to my calendar</button>
+    <div class="card"><span class="label">Study notes</span>
+      <p class="muted small">${S.notes["test:" + tst.id] && S.notes["test:" + tst.id].sig === testNotesSig(tst) ? "Your review notes for this test are ready." : sampler ? "Review notes covering every lesson on this test, in one place." : "The key ideas from every lesson on this test, in one place."}</p>
+      <button class="btn soft" id="tdNotes">Notes for all ${tst.lessons.length} lesson${tst.lessons.length === 1 ? "" : "s"}</button></div>
+    ${practiceCard(tst)}
+    ${materialsCard(tst)}
+    ${dlNs ? "" : `<button class="btn soft" id="tdCal">Add study days to my calendar</button>`}
     <button class="btn ghost" id="tdEdit">Edit test, date or lessons</button>`;
-  $("tdCal").onclick = () => {
-    const blob = new Blob([icsFor(tst)], { type: "text/calendar" }), a = document.createElement("a");
-    a.href = URL.createObjectURL(blob); a.download = `mento-${testName(tst).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`;
-    document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-    toast("Calendar file downloaded. Open it to add the reminders");
+  if ($("tdCal")) $("tdCal").onclick = () => {
+    const blob = new Blob([icsFor(tst)], { type: "text/calendar" });
+    saveFile(`mento-${testName(tst).replace(/[^a-z0-9]+/gi, "-").toLowerCase()}.ics`, blob).then(ok => { if (ok) toast("Calendar file saved. Open it to add the reminders"); });
   };
   $("tdBack").onclick = () => nav("today");
   $("tdEdit").onclick = () => startTestSetup(id);
-  if ($("tdPT")) $("tdPT").onclick = () => startPracticeTest(tst);
+  wirePractice(tst); wireMaterials(tst);
+  $("tdNotes").onclick = () => openTestNotes(tst);
   $("tdetail").querySelectorAll(".lrow .go").forEach(b => b.onclick = () => { const l = r.lessons[Number(b.dataset.i)], ctx = ctxForKey(l.key); if (ctx && ctx.key) showHub(ctx); else if (ctx) showHub(ctx); });
   flow("tdetail");
 }
@@ -2950,13 +3379,21 @@ function renderCatalog() {
   };
   const unitState = un => { const ks = un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)), n = ks.filter(k => S.done[k]).length; return n === 0 ? "" : n === ks.length ? "on" : "part"; };
   $("units").innerHTML = nested ? units.map((un, i) => { const stt = unitState(un), nd = un.lessons.filter(l => S.done[lessonKey(S.ui.s, S.ui.g, l, un.unit)]).length;
-    return `<details class="acc unitgrp"${(S.ui.open || {})[S.ui.s + S.ui.g] === i ? " open" : ""} data-i="${i}">
-      <summary><button class="ck ${stt}" data-unit-i="${i}" aria-pressed="${stt === "on"}" aria-label="Mark all of ${esc(un.unit)} complete"></button>
-        <span class="ut"><h3>${esc(un.unit)}</h3><span class="muted small">${esc(un.strand)} · ${nd}/${un.lessons.length} done</span></span>
+    return `<div class="ugwrap"><button class="ck ${stt}" data-unit-i="${i}" aria-pressed="${stt === "on"}" aria-label="Mark all of ${esc(un.unit)} complete"></button>
+      <details class="acc unitgrp"${(S.ui.open || {})[S.ui.s + S.ui.g] === i ? " open" : ""} data-i="${i}">
+      <summary><span class="ut"><h3>${esc(un.unit)}</h3><span class="muted small">${esc(un.strand)} · ${nd}/${un.lessons.length} done</span></span>
         <svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg></summary>
-      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}</div></details>`; }).join("")
+      <div class="lsn">${un.lessons.map(l => row(l, un.unit)).join("")}<button class="unitstudy linkbtn" data-unit-study="${i}">Study this whole unit for a test ›</button></div></details></div>`; }).join("")
     : units.map(u => row(u)).join("");
   $("units").querySelectorAll(".ck[data-k]").forEach(b => b.onclick = () => { const k = b.dataset.k; S.done[k] ? delete S.done[k] : S.done[k] = true; save(); renderCatalog(); });
+  $("units").querySelectorAll("[data-unit-study]").forEach(b => b.onclick = () => {
+    const un = units[Number(b.dataset.unitStudy)];
+    startTestSetup(null);
+    TS.sj = S.ui.s; TS.g = S.ui.g; TS.name = `${un.unit} test`;
+    TS.sel = new Set(un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)));
+    renderTestSetup();
+    toast(`All ${un.lessons.length} lessons in ${un.unit} are selected. Pick your test date`);
+  });
   $("units").querySelectorAll(".ck[data-unit-i]").forEach(b => b.onclick = e => {
     e.preventDefault(); e.stopPropagation();
     const un = units[Number(b.dataset.unitI)], ks = un.lessons.map(l => lessonKey(S.ui.s, S.ui.g, l, un.unit)), all = ks.every(k => S.done[k]);
@@ -2982,6 +3419,9 @@ function renderYou() {
   });
   $("pInterests").value = S.prof.interests || ""; $("pFocus").value = S.prof.focus || "";
   $("otherGrades").setAttribute("aria-checked", String(showOther()));
+  $("askConf").setAttribute("aria-checked", String(S.prof.askConf !== false));
+  $("gamify").setAttribute("aria-checked", String(S.prof.gamify !== false));
+  renderRewards();
   $("persSum").textContent = `${S.prof.region === "US" ? "US" : "Ontario"} · Grade ${S.prof.grade} · ${S.prof.level} · ${S.prof.diff} · ${S.prof.length} questions`;
   $("themeSeg").innerHTML = ["Auto","Light","Dark"].map(v => `<button class="${(S.theme||"Auto")===v?"on":""}" data-v="${v}">${v}</button>`).join("");
   $("themeSeg").querySelectorAll("button").forEach(b => b.onclick = () => { S.theme = b.dataset.v; save(); applyTheme(); renderYou(); });
@@ -2995,6 +3435,8 @@ function renderYou() {
     if (l.includes(id)) { if (l.length > 1) l.splice(l.indexOf(id), 1); } else l.push(id); save(); renderYou(); toast("Saved"); });
 }
 $("retakeOb").onclick = () => startOnboard();
+$("gamify").onclick = () => { S.prof.gamify = S.prof.gamify === false; save(); renderYou(); };
+$("askConf").onclick = () => { S.prof.askConf = S.prof.askConf === false; save(); renderYou(); toast(S.prof.askConf === false ? "Won't ask how sure you are" : "Will ask how sure you are"); };
 $("otherGrades").onclick = () => { S.prof.otherGrades = !showOther(); save(); renderYou(); toast(showOther() ? "Showing earlier grades too" : `Showing Grade ${S.prof.grade} only`); };
 $("pInterests").onchange = e => { S.prof.interests = e.target.value.trim(); save(); toast("Saved"); };
 $("pFocus").onchange = e => { S.prof.focus = e.target.value.trim(); save(); toast("Saved"); };
@@ -3015,7 +3457,9 @@ function quizRules(count, over = {}) {
  {"type":"mc","skill":"a","difficulty":2,"q":"Short question?","answer":"Correct","wrong":["Wrong 1","Wrong 2","Wrong 3"],"traps":["why a student might pick Wrong 1","...Wrong 2","...Wrong 3"],"hint":"a nudge that does not give the answer away","why":"How to get the answer."},
  {"type":"tf","skill":"b","difficulty":1,"q":"A statement that is clearly true or false.","answer":"False","hint":"...","why":"..."},
  {"type":"num","skill":"c","difficulty":2,"q":"A calculation question?","answer":"8","unit":"cm","check":"14-6","hint":"...","why":"..."},
- {"type":"fill","skill":"a","difficulty":2,"q":"Sentence with a ___ for one key word.","answer":"mitochondria","alt":["mitochondrion"],"hint":"...","why":"..."}]}
+ {"type":"fill","skill":"a","difficulty":2,"q":"Sentence with a ___ for one key word.","answer":"mitochondria","alt":["mitochondrion"],"hint":"...","why":"..."},
+ {"type":"match","skill":"b","difficulty":2,"q":"Match each term to its meaning.","pairs":[["term 1","meaning 1"],["term 2","meaning 2"],["term 3","meaning 3"]],"why":"..."},
+ {"type":"multi","skill":"c","difficulty":3,"q":"A short real-world scenario with the given numbers.","parts":[{"q":"a) first quantity?","answer":"12","unit":"m","check":"3*4"},{"q":"b) second quantity that uses part a?","answer":"24","unit":"m²","check":"12*2"}],"why":"..."}]}
 
 Rules:
 - 3 skills (the main ideas), ids "a", "b", "c". Use 2 if the material is very short.
@@ -3026,6 +3470,8 @@ Rules:
 - "tf": answer is exactly "True" or "False". Avoid trick wording and absolutes like "always/never" unless they are the point.
 - "num": answer is a plain number (no units in "answer"; put units in "unit"). "check" is an arithmetic expression using only numbers, + - * / ^ ( ) sqrt sin cos tan (degrees) log ln pi, that evaluates to the answer, e.g. "sqrt(3^2+4^2)". Round sensibly and say how in the question (e.g. "to one decimal place").
 - "fill": exactly one blank shown as ___, the answer is one or two words, and "alt" lists other accepted spellings or forms.
+- "match" (at most 1 per quiz, only where several related terms fit): 3-4 pairs; every left item and every right item different, and each right item fits only one left item.
+- "multi" (at most 1 per quiz, only for calculation topics): one scenario with 2-3 numeric parts where later parts build on earlier ones; each part has a plain-number "answer", an optional "unit", and a "check" expression like "num" questions.
 - "hint" points the student toward the method without revealing the answer.
 - "why" explains how the correct answer is reached in ${ex}. Address a common mistake when useful. Never just restate the answer.
 - subject is the school subject; topic is 2-4 words.
@@ -3043,6 +3489,7 @@ function startDiag(tid, isReview = false) {
   refreshBank(t);
   const total = Math.min(Number(nextQuizLen || t.len || S.prof.length) || 8, t.qs.length); nextQuizLen = null;
   Q = { t, mode:"diag", isReview, used:new Set(), log:[], target:startTarget(t), total, sid: Date.now(), before: stateOf(topicKey(t)) };
+  rewardsBefore();
   flow("quiz"); nextQ();
 }
 function startLesson(tid, dayIdx) {
@@ -3058,7 +3505,7 @@ function startDrill(tid, dayIdx) {
   let pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill && !isFlagged(t.qs[i]));
   if (!pool.length) pool = t.qs.map((q,i) => i).filter(i => t.qs[i].k === skill);
   let order = []; while (order.length < DRILL_LEN) order = order.concat(shuffle(pool));
-  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() };
+  Q = { t, mode:"drill", skill, dayIdx, order:order.slice(0, DRILL_LEN), log:[], total:DRILL_LEN, sid: Date.now() }; rewardsBefore();
   flow("quiz"); nextQ();
 }
 function pickDiag() {
@@ -3080,17 +3527,31 @@ function nextQ() {
   if (n >= Q.total) return Q.mode === "diag" ? finishDiag() : Q.mode === "mistakes" ? finishMistakes() : finishDrill();
   const qi = Q.mode === "diag" ? Q.next : Q.order[n];
   if (Q.used) Q.used.add(qi);
-  Q.cur = qi; Q.hinted = false;
+  Q.cur = qi; Q.hinted = false; Q.qStart = Date.now();
   const q = Q.t.qs[qi], ty = q.ty || "mc";
   $("fb").hidden = true; $("fbTrap").hidden = true; $("fbMore").hidden = true; $("fbReportBox").hidden = true;
-  $("qMeta").textContent = Q.mode === "diag" ? `${Q.t.name}` : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
+  $("qMeta").textContent = Q.mode === "diag" ? (Q.t.mixed ? q.ln : `${Q.t.name}`) : `${Q.mode === "mistakes" ? "Mistake review" : "Drill"} · ${Q.t.skills[q.k].name}`;
   $("qCount").textContent = `${n+1}/${Q.total}`;
   $("qBar").style.width = `${n / Q.total * 100}%`;
-  $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join("");
+  $("qLvl").innerHTML = [1,2,3].map(i => `<b class="${i<=q.d?"on":""}"></b>`).join(""); $("qLvl").setAttribute("aria-label", `Difficulty ${q.d} of 3`);
   $("qText").textContent = ty === "tf" ? `True or false: ${q.q}` : q.q;
   const opts = $("qOpts");
-  opts.classList.toggle("single", ty === "num" || ty === "fill");
-  if (ty === "num" || ty === "fill") {
+  opts.classList.toggle("single", ty === "num" || ty === "fill" || ty === "match" || ty === "multi");
+  if (ty === "match") {
+    const rights = shuffle(q.pairs.map(x => x[1]));
+    opts.innerHTML = `<form class="mform" id="qForm">${q.pairs.map((x, i) => `<label class="mrow"><span>${esc(x[0])}</span>
+      <select data-i="${i}" aria-label="Match for ${esc(x[0])}"><option value="">Choose…</option>${rights.map(r => `<option>${esc(r)}</option>`).join("")}</select></label>`).join("")}
+      <p class="err" id="qFormErr" hidden></p><button class="btn" id="qSubmit" type="submit">Check</button></form>`;
+    $("qForm").onsubmit = e => { e.preventDefault(); const v = Array.from(opts.querySelectorAll("select")).map(x => x.value);
+      if (v.some(x => !x)) { $("qFormErr").textContent = "Choose a match for every item."; $("qFormErr").hidden = false; return; } answer(null, v); };
+  } else if (ty === "multi") {
+    opts.innerHTML = `<form class="mform" id="qForm">${q.parts.map((x, i) => `<label class="mrow"><span>${esc(x.q)}</span>
+      <span class="typed"><input data-i="${i}" autocomplete="off" inputmode="decimal" aria-label="${esc(x.q)}" placeholder="Answer">${x.unit ? `<span class="qunit">${esc(x.unit)}</span>` : ""}</span></label>`).join("")}
+      <p class="err" id="qFormErr" hidden></p><button class="btn" id="qSubmit" type="submit">Check</button></form>`;
+    $("qForm").onsubmit = e => { e.preventDefault(); const v = Array.from(opts.querySelectorAll("input")).map(x => x.value.trim());
+      if (v.some(x => !x)) { $("qFormErr").textContent = "Answer every part (your best try is fine)."; $("qFormErr").hidden = false; return; } answer(null, v); };
+    setTimeout(() => { const f = opts.querySelector("input"); if (f) f.focus({ preventScroll: true }); }, 50);
+  } else if (ty === "num" || ty === "fill") {
     opts.innerHTML = `<form class="typed" id="qForm"><input id="qIn" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Your answer" ${ty === "num" ? 'inputmode="decimal"' : ""} placeholder="${ty === "num" ? "Your answer" : "Type the missing word"}">${q.unit ? `<span class="qunit">${esc(q.unit)}</span>` : ""}<button class="btn" id="qSubmit" type="submit">Check</button></form>`;
     $("qForm").onsubmit = e => { e.preventDefault(); const v = $("qIn").value.trim(); if (v) answer(null, v); };
     setTimeout(() => $("qIn") && $("qIn").focus({ preventScroll: true }), 50);
@@ -3110,6 +3571,7 @@ $("qHint").onclick = () => {
 };
 function isCorrect(q, v) {
   const ty = q.ty || "mc";
+  if (ty === "match" || ty === "multi") return MentoEngine.gradeParts(q, v).w === 1;
   if (ty === "num") return MentoEngine.numericMatch(v, q.a, q.tol);
   if (ty === "fill") return MentoEngine.textMatch(v, q.a, q.alt);
   return v === q.a;
@@ -3118,20 +3580,31 @@ function answer(btn, value) {
   if (!$("fb").hidden) return;
   const q = Q.t.qs[Q.cur], ty = q.ty || "mc", ok = isCorrect(q, value), sim = isSim();
   const shown = ty === "num" ? `${q.a}${q.unit ? " " + q.unit : ""}` : q.a;
-  if (ty === "num" || ty === "fill") { const inp = $("qIn"); inp.disabled = true; $("qSubmit").disabled = true; if (!sim) inp.classList.add(ok ? "right" : "wrong"); }
+  const parts = (ty === "match" || ty === "multi") ? MentoEngine.gradeParts(q, value) : null;
+  if (parts) {
+    const els = $("qOpts").querySelectorAll(ty === "match" ? "select" : "input");
+    els.forEach((el, i) => { el.disabled = true; if (sim) return;
+      const good = ty === "match" ? MentoEngine.normText(value[i]) === MentoEngine.normText(q.pairs[i][1]) : MentoEngine.numericMatch(value[i], q.parts[i].a, q.parts[i].tol);
+      el.classList.add(good ? "right" : "wrong"); });
+    $("qSubmit").disabled = true;
+  }
+  if (parts) {} else if (ty === "num" || ty === "fill") { const inp = $("qIn"); inp.disabled = true; $("qSubmit").disabled = true; if (!sim) inp.classList.add(ok ? "right" : "wrong"); }
   else $("qOpts").querySelectorAll(".opt").forEach(b => { b.disabled = true;
     if (sim) { if (b === btn) b.classList.add("picked"); return; }
     if (b.dataset.v === q.a) b.classList.add("right"); else if (b !== btn) b.classList.add("dim"); });
   if (!ok && btn && !sim) btn.classList.add("wrong");
-  Q.log.push({ qi:Q.cur, ok, picked:value, h:Q.hinted });
-  recordAnswer(Q.t, q, ok, { h: Q.hinted });
+  const secs = Math.round(Math.min(180, (Date.now() - (Q.qStart || Date.now())) / 1000));   // capped so a phone left on the table doesn't count
+  Q.log.push({ qi:Q.cur, ok, picked: Array.isArray(value) ? value.join("; ") : value, h:Q.hinted, w: parts ? parts.w : undefined });
+  Q.lastEv = recordAnswer(Q.t, q, ok, { h: Q.hinted, t: secs, w: parts ? parts.w : undefined });
   S.stats.answered++; save();
   if (Q.mode === "diag") Q.target = Math.max(1, Math.min(3, Q.target + (ok ? 1 : -1)));
   $("qBar").style.width = `${Q.log.length / Q.total * 100}%`;
   $("qHintRow").hidden = true;
   const last = Q.log.length >= Q.total;
   $("fbNext").textContent = last ? (Q.mode === "diag" ? (sim ? "Finish and see results" : "See my diagnosis") : "Finish") : "Next question";
-  $("fbSimpler").hidden = true; $("fbReport").hidden = false;
+  $("fbExplain").hidden = true; $("fbReport").hidden = false; $("fbSrc").hidden = true;
+  $("fbConf").hidden = S.prof.askConf === false;
+  $("fbConf").querySelectorAll(".cb").forEach(b => b.classList.remove("on"));
   if (sim) {
     // Test simulation: record the answer, reveal nothing until the end.
     $("fb").className = "fb neutral"; $("fbTitle").textContent = "Answer saved";
@@ -3139,32 +3612,50 @@ function answer(btn, value) {
   } else {
     const praise = ["Correct!","Nice!","You got it!","Exactly!"][Math.floor(Math.random()*4)];
     $("fb").className = "fb " + (ok ? "ok" : "no");
-    $("fbTitle").textContent = ok ? (Q.hinted ? "Correct, with a hint" : praise) : `Not quite. The answer is ${shown}`;
+    $("fbTitle").textContent = ok ? (Q.hinted ? "Correct, with a hint" : praise) : parts ? `${parts.right} of ${parts.of} right` : `Not quite. The answer is ${shown}`;
     const ti = ty === "mc" && !ok ? (q.w || []).indexOf(value) : -1, trap = ti >= 0 && q.traps ? q.traps[ti] : "";
     $("fbTrap").textContent = trap ? `Why "${value}" is tempting: ${trap}` : ""; $("fbTrap").hidden = !trap;
-    $("fbHow").textContent = q.why || Q.t.skills[q.k].tip;
-    $("fbSimpler").hidden = !sampler || ok;
+    const listed = ty === "match" && q.why && q.pairs.every(x => q.why.toLowerCase().includes(String(x[1]).toLowerCase().slice(0, 20)));
+    const key = parts && !ok && !listed ? (ty === "match" ? q.pairs.map(x => `${x[0]} → ${x[1]}`) : q.parts.map(x => `${x.q} ${x.a}${x.unit ? " " + x.unit : ""}`)).join("\n") + "\n\n" : "";
+    $("fbHow").textContent = key + (q.why || Q.t.skills[q.k].tip);
+    $("fbExplain").hidden = !sampler;
+    $("fbExplain").querySelectorAll(".cb").forEach(b => { b.disabled = false; b.classList.remove("on"); });
+    $("fbSrc").textContent = qOrigin(Q.t, q); $("fbSrc").hidden = false;
   }
   $("fb").hidden = false;
   $("fb").scrollIntoView({ behavior:"smooth", block:"nearest" });
   $("fbNext").focus({ preventScroll:true });
 }
-// "Explain it more simply": one short AI follow-up, only after the student has answered.
-$("fbSimpler").onclick = async () => {
-  const q = Q.t.qs[Q.cur], picked = Q.log[Q.log.length - 1].picked, b = $("fbSimpler");
-  b.disabled = true; b.textContent = "Writing a simpler explanation…";
+// Follow-up explanations (AI), only after the student has answered and never during a practice test.
+const EXPLAIN = {
+  simpler: "Explain it more simply in 2-4 plain sentences: what they probably mixed up (if they were wrong), the idea in everyday words, and one tiny example different from the question.",
+  steps: "Show the solution as short numbered steps, one line each, using the question's own numbers. End with the answer.",
+  example: "Give ONE new worked example of the same idea with different numbers or a different situation, solved in short steps, then its answer. Don't reuse the original question.",
+  detail: "Explain the idea behind this question in more depth in 4-6 sentences: why it works, a common misconception, and how it connects to the rest of the lesson."
+};
+$("fbExplain").querySelectorAll(".cb").forEach(b => b.onclick = async () => {
+  if (!sampler || !Q) return;
+  const q = Q.t.qs[Q.cur], picked = Q.log[Q.log.length - 1].picked, kind = b.dataset.x;
+  $("fbExplain").querySelectorAll(".cb").forEach(x => x.disabled = true); b.classList.add("on");
+  $("fbMore").hidden = false; $("fbMore").textContent = "Writing…";
   try {
-    const out = await sampler.json(`A high school student answered a practice question wrong and wants a simpler explanation.
-Question: ${q.q}
+    const out = await sampler.json(`A high school student just answered a practice question and wants help understanding it.
+Question: ${q.q}${q.pairs ? "\nPairs: " + q.pairs.map(x => x.join(" = ")).join("; ") : ""}${q.parts ? "\nParts: " + q.parts.map(x => x.q + " " + x.a).join("; ") : ""}
 Correct answer: ${q.a}${q.unit ? " " + q.unit : ""}
 Student's answer: ${picked}
 Explanation they already saw: ${q.why}
-Reply with only JSON: {"simple":"2-4 plain sentences: what they probably mixed up, the idea in everyday words, and one tiny example different from the question"}
-Do not introduce facts beyond the question's topic. ${REGION_TEXT[region()].conv}`, { modelTier: "quick", cache: false });
-    $("fbMore").textContent = String(out.simple || "").slice(0, 800); $("fbMore").hidden = !out.simple; b.hidden = true;
-  } catch (e) { b.textContent = "Couldn't get a simpler explanation. Tap to try again"; }
-  b.disabled = false;
-};
+${EXPLAIN[kind]}
+Reply with only JSON: {"text":"..."}. Stay on this question's topic, use the methods taught in ${REGION_TEXT[region()].std}, and if you are not sure of something, say so rather than guess. ${REGION_TEXT[region()].conv}`, { modelTier: "quick", cache: false });
+    $("fbMore").textContent = out && out.text ? "AI-written explanation: " + String(out.text).slice(0, 1500) : "No explanation came back. Try again.";
+  } catch (e) { $("fbMore").textContent = ERR[e.code] || "Couldn't get an explanation. Try again."; }
+  $("fbExplain").querySelectorAll(".cb").forEach(x => x.disabled = false);
+});
+// "How sure were you?" A correct guess counts half; a wrong answer you were sure about flags a misconception.
+$("fbConf").querySelectorAll(".cb").forEach(b => b.onclick = () => {
+  const c = Number(b.dataset.c);
+  if (Q && Q.lastEv) { Q.lastEv.c = c; save(); }
+  $("fbConf").querySelectorAll(".cb").forEach(x => x.classList.toggle("on", x === b));
+});
 // Reporting: the question is hidden from future quizzes and this answer stops counting.
 $("fbReport").onclick = () => { $("fbReportBox").hidden = false; $("fbReport").hidden = true; };
 $("fbReportBox").querySelectorAll("[data-why]").forEach(b => b.onclick = () => {
@@ -3182,7 +3673,7 @@ $("quitBtn").onclick = () => { Q = null; home(); };
 // ---------- Scoring & plan ----------
 function scoreLog(t, log) {
   const sum = {}, got = {}; Object.keys(t.skills).forEach(k => { sum[k] = 0; got[k] = 0; });
-  log.forEach(({qi, ok, void: v}) => { if (v) return; const q = t.qs[qi]; sum[q.k] += q.d; if (ok) got[q.k] += q.d; });
+  log.forEach(({qi, ok, w, void: v}) => { if (v) return; const q = t.qs[qi]; sum[q.k] += q.d; got[q.k] += q.d * (w != null ? w : ok ? 1 : 0); });
   const out = {}; Object.keys(t.skills).forEach(k => out[k] = sum[k] ? got[k] / sum[k] : 0);
   return out;
 }
@@ -3213,6 +3704,8 @@ function finishDiag() {
   const before = isReview && S.plans[t.id] ? avg(Object.values(S.plans[t.id].scores)) : null;
   if (log.length >= 3) bumpStreak();
   S.stats.quizzes++;
+  if (t.mixed) { if (t.practice && t.testId) { S.practiceRuns = S.practiceRuns || {}; (S.practiceRuns[t.testId] = S.practiceRuns[t.testId] || []).push({ n: log.length, got: log.filter(l => l.ok).length, at: Date.now() }); S.practiceRuns[t.testId] = S.practiceRuns[t.testId].slice(-10); }
+    save(); return renderMixResults(t, log); }
   if (t.practice && t.testId) { S.practiceRuns = S.practiceRuns || {}; (S.practiceRuns[t.testId] = S.practiceRuns[t.testId] || []).push({ n: log.length, got: log.filter(l => l.ok).length, at: Date.now() }); S.practiceRuns[t.testId] = S.practiceRuns[t.testId].slice(-10); }
   S.plans[t.id] = { scores, days: buildPlan(scores), created: new Date().toISOString() };
   S.active = t.id; if (t.key) markTask("quiz", t.key);
@@ -3234,7 +3727,7 @@ function startMistakeReview(key, skill) {
   const order = shuffle(fresh.length >= 3 ? fresh : pool).slice(0, 5);
   if (!order.length) { nextQuizLen = 5; return startDiag(t.id); }
   if ($("qTimer")) $("qTimer").hidden = true;
-  Q = { t, mode: "mistakes", skill, order, log: [], total: order.length, sid: Date.now(), before: stateOf(key) };
+  Q = { t, mode: "mistakes", skill, order, log: [], total: order.length, sid: Date.now(), before: stateOf(key) }; rewardsBefore();
   flow("quiz"); nextQ();
 }
 function finishMistakes() {
@@ -3246,6 +3739,7 @@ function finishMistakes() {
     <span class="label">${esc(t.name)} · Mistake review</span>
     <div class="big">${right}<span class="muted" style="font-size:.5em">/${log.length}</span></div>
     <h2>${still ? `${esc(skill)} still needs work` : right >= log.length - 1 ? `Better on <span class="mark">${esc(skill || t.name)}</span>` : `Keep going on ${esc(skill || t.name)}`}</h2>
+    ${rewardsAfterHTML()}
     ${estimateCard(t, Q.before)}
     ${missedHTML(t, log)}
     <button class="btn" id="homeBtn">Back to today</button>`;
@@ -3265,6 +3759,7 @@ function finishDrill() {
     <h2>${st1 !== st0 && p.scores[skill] > old ? `${nm} moved up to <span class="mark">${statusWord[st1]}</span>` : right >= 4 ? `Nice work on ${nm}` : `${nm} still needs reps`}</h2>
     <div class="card"><div class="row top"><span class="label">Streak</span><span class="chip">${S.streak} day${S.streak===1?"":"s"}</span></div>
       <p class="muted small">${left ? `${left} day${left===1?"":"s"} left in your plan. Come back tomorrow to keep the streak going.` : "Plan finished."}</p></div>
+    ${rewardsAfterHTML()}
     ${missedHTML(t, log)}
     <button class="btn" id="homeBtn">Back to today</button>`;
   $("homeBtn").onclick = () => nav("today");
@@ -3300,6 +3795,7 @@ function renderResults(t, scores, log, before) {
     <div class="card"><div class="score">${ring(pct)}<div><span class="label">This quiz</span>
       <p style="font-weight:600">${right} of ${log.length} correct${before !== null ? ` · ${pct >= Math.round(before*100) ? "up" : "down"} from ${Math.round(before*100)}%` : ""}</p>
       <p class="muted small">Harder questions count for more.</p></div></div></div>
+    ${rewardsAfterHTML()}
     ${estimateCard(t, Q && Q.before)}
     <div class="card"><span class="label">Breakdown</span>
       ${keys.map(k => { const st = status(scores[k]); return `<div class="skill"><h3>${esc(t.skills[k].name)}</h3><span class="pill ${st}">${statusWord[st]}</span>
@@ -3346,7 +3842,7 @@ function toTopic(o, over) {
   const qs = [];
   let dropped = 0;
   o.questions.forEach(q => {
-    const k = clean(q.skill), text = clean(q.q, 300), ty = ["mc","tf","num","fill"].includes(q.type) ? q.type : "mc";
+    const k = clean(q.skill), text = clean(q.q, 300), ty = ["mc","tf","num","fill","match","multi"].includes(q.type) ? q.type : "mc";
     let a = clean(q.answer);
     if (ty === "tf") a = /^t/i.test(a) ? "True" : /^f/i.test(a) ? "False" : "";
     const rawW = Array.isArray(q.wrong) ? q.wrong.map(x => clean(x)) : [], rawT = Array.isArray(q.traps) ? q.traps.map(x => clean(x, 240)) : [];
@@ -3358,7 +3854,11 @@ function toTopic(o, over) {
     if (ty === "num") { out.unit = clean(q.unit, 20); if (q.check) out.check = clean(q.check, 200); }
     if (ty === "fill") out.alt = (Array.isArray(q.alt) ? q.alt : []).map(x => clean(x, 60)).filter(Boolean).slice(0, 5);
     if (ty === "mc" && q.check) out.check = clean(q.check, 200);
-    const valid = skills[k] && text && a && (ty !== "mc" || out.w.length >= 2) && MentoEngine.validateQuestion(out).ok;
+    if (q.src === "notes" || q.src === "course") out.src = q.src;
+    if (q.type === "match" && Array.isArray(q.pairs)) { out.ty = "match"; out.w = []; out.pairs = q.pairs.slice(0, 6).map(x => [clean(x && x[0], 120), clean(x && x[1], 120)]); out.a = out.pairs.map(x => `${x[0]} → ${x[1]}`).join("; "); }
+    if (q.type === "multi" && Array.isArray(q.parts)) { out.ty = "multi"; out.w = []; out.parts = q.parts.slice(0, 4).map(x => ({ q: clean(x && x.q, 200), a: clean(x && x.answer, 40), unit: clean(x && x.unit, 20), check: x && x.check ? clean(x.check, 200) : undefined }));
+      out.a = out.parts.map(x => `${x.q}: ${x.a}`).join("; "); }
+    const valid = skills[k] && text && (out.a || a) && (out.ty !== "mc" || out.w.length >= 2) && MentoEngine.validateQuestion(out).ok;
     if (valid) qs.push(out); else dropped++;
   });
   Object.keys(skills).forEach(k => { if (!qs.some(q => q.k === k)) delete skills[k]; });
@@ -3827,7 +4327,7 @@ function runTask(t) {
   if (t.type === "notes" || t.type === "study") return openNotes(planCtx(t.test, t));
   if (t.type === "quiz") return planQuiz(planCtx(t.test, t), null);
   if (t.type === "quick") { const nx = t.items.find(x => !S.planDone[x.id]); if (nx) return planQuiz(planCtx(t.test, nx), 5); return; }
-  if (t.type === "review") return startPracticeTest(t.test);
+  if (t.type === "review") return ptReady(t.test).length || sampler ? prepareAndRun(t.test, true) : startPracticeTest(t.test);
   const w = weakestOf(t.test); if (w) showHub(planCtx(t.test, w));
 }
 function dueChip(du) { const cls = du <= 2 ? "hot" : du <= 6 ? "soon" : ""; return `<span class="due ${cls}">${du === 0 ? "Today" : du === 1 ? "Tomorrow" : du + " days"}</span>`; }
@@ -3953,6 +4453,48 @@ $("addTest").onclick = () => startTestSetup(null);
 $("tsPractice").onclick = () => { const t = S.tests.find(x => x.id === TS.id); if (t) startPracticeTest(t); };
 $("tpSettings").onclick = () => { startTestSetup(null); TS.step = 2; TS.settingsOnly = true; renderTestSetup(); };
 
+// ---------- Rewards (optional; computed from practice, never stored) ----------
+const gamifyOn = () => S.prof.gamify !== false;
+function myRewards() {
+  const best = Math.max(0, ...(S.tests || []).map(t => testReadiness(t).step));
+  S.bestStreak = Math.max(S.bestStreak || 0, S.streak || 0);
+  return MentoEngine.rewards(S.mastery, { practiceRuns: Object.values(S.practiceRuns || {}).reduce((a, r) => a + r.length, 0), bestBandStep: best, bestStreak: S.bestStreak });
+}
+function renderRewards() {
+  $("rwCard").hidden = !gamifyOn(); if (!gamifyOn()) return;
+  const r = myRewards();
+  $("rwLevel").textContent = `Level ${r.level}`;
+  $("rwXp").textContent = `${r.xp} XP · ${r.to - r.xp} to level ${r.level + 1}`;
+  $("rwBar").style.width = `${Math.max(3, (r.xp - r.from) / Math.max(1, r.to - r.from) * 100)}%`; $("rwBar").style.background = "var(--ink)";
+  $("rwAch").innerHTML = r.achievements.map(a => `<div class="ach${a.got ? " got" : ""}"><b>${esc(a.name)}</b><span>${esc(a.desc)}</span><span class="sr">${a.got ? "Earned" : "Not earned yet"}</span></div>`).join("");
+}
+// After a quiz: show XP gained and announce any newly earned achievement (once).
+let rwBefore = null;
+function rewardsBefore() { rwBefore = gamifyOn() ? myRewards() : null; }
+function rewardsAfterHTML() {
+  if (!gamifyOn() || !rwBefore) return "";
+  const r = myRewards(), gained = r.xp - rwBefore.xp, seen = new Set(S.achSeen || []);
+  const fresh = r.achievements.filter(a => a.got && !seen.has(a.id));
+  S.achSeen = r.achievements.filter(a => a.got).map(a => a.id); save();
+  const lvl = r.level > rwBefore.level ? ` You reached level ${r.level}!` : "";
+  return gained > 0 || fresh.length ? `<div class="card rwline"><p><b>+${gained} XP</b>${lvl}</p>${fresh.map(a => `<p class="small">Achievement earned: <b>${esc(a.name)}</b> (${esc(a.desc.toLowerCase())})</p>`).join("")}</div>` : "";
+}
+
+// ---------- Privacy notice (generated from docs/PRIVACY.md; a test keeps them in sync) ----------
+const PRIVACY = [["p","Mento is a study app for high-school students. It's built to collect as little as possible."],["h","The short version"],["li","**No account.** Mento doesn't ask for your name, email, school or age."],["li","**Everything stays on your device.** Your tests, notes, answers and progress are saved in this browser only. They aren't uploaded to Mento."],["li","**No ads, no tracking, no analytics.** Mento doesn't use cookies or tracking tools, and it doesn't load fonts or scripts from other companies."],["li","**AI only when you use an AI feature.** Built-in practice never sends anything anywhere."],["h","What's stored on your device"],["p","Mento saves these in this browser's storage:"],["li","your study profile (grade, course level, and any preferences, interests or struggles you chose to enter);"],["li","your tests, study plans and practice answers;"],["li","notes and material you scanned or pasted, including small photo thumbnails."],["p","Anyone who uses this browser on this device can see them. They're removed if you clear the browser's site data or tap **Reset** in the You tab."],["h","What's sent when you use AI features"],["p","AI features include:"],["li","writing notes or quizzes for a lesson;"],["li","reading scanned material;"],["li","marking a written answer;"],["li","the \"explain it\" buttons."],["p","When you use one, Mento sends the AI what that task needs:"],["li","the lesson and course;"],["li","your grade, course level and study preferences (including interests or struggles you entered);"],["li","for scans, the photos or text you added;"],["li","for marking, your written answer."],["p","It never sends your name or contact details, because Mento doesn't have them."],["p","The AI model is Anthropic's Claude:"],["li","**Inside Claude:** requests go through your own Claude account and follow Anthropic's terms."],["li","**On a website:** requests go to the server that the site's owner set up, which passes them to Anthropic. If no server is set up, AI features are off."],["h","Things you choose to share"],["li","**Feedback** is only sent if you send the email yourself. The optional \"basic app info\" line contains counts (grade, number of tests, answers), not your notes or answers."],["li","**Backups and calendar files** are downloaded to your device. Where they go after that is up to you."],["h","Deleting your data"],["li","**You → Reset** erases everything Mento stored in this browser."],["li","Download a backup first if you might want it back."],["h","Students and parents"],["p","Mento is meant for high-school students. It doesn't knowingly collect personal information, and it has no accounts. If you're under 13, use Mento with a parent or guardian."],["h","Contact"],["p","Questions about this notice: use the feedback box in the You tab."],["p","Last updated: 2026-11-30."]];
+function renderPrivacy() {
+  const md = t => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>");
+  let html = "", list = "";
+  const flush = () => { if (list) { html += `<ul class="tips">${list}</ul>`; list = ""; } };
+  PRIVACY.forEach(([k, t]) => { if (k === "li" || k === "li2") list += `<li${k === "li2" ? ' class="sub"' : ""}>${md(t)}</li>`; else { flush(); html += k === "h" ? `<h3>${md(t)}</h3>` : `<p>${md(t)}</p>`; } });
+  flush();
+  $("privacy").innerHTML = `<div class="row"><button class="x" id="pvBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">Privacy</span></div>
+    <h1>Privacy notice</h1><div class="card prose">${html}</div>`;
+  $("pvBack").onclick = () => nav("you");
+  flow("privacy");
+}
+$("privBtn").onclick = renderPrivacy;
+
 // ---------- Feedback (no server: an email draft or the clipboard) ----------
 // Only what the student types, plus optional counts. Never notes, answers, names or test names.
 let fbInfoOn = true;
@@ -3983,6 +4525,133 @@ $("fbCopy").onclick = async () => {
   catch (e) { $("fbText").select(); $("fbNote").textContent = "Couldn't copy automatically. Select the text and copy it."; }
 };
 
+// ---------- Saving files ----------
+// Inside a Claude artifact, plain download links are blocked, so files go through the artifact's
+// "downloads" capability (the viewer confirms each save). On a website, an ordinary download link.
+let dlNs = null;
+try { if (window.claude && typeof claude.use === "function") claude.use("downloads").then(d => { dlNs = d; }, () => {}); } catch (e) {}
+async function saveFile(filename, blob) {
+  if (dlNs) {
+    try { await dlNs.save({ filename, data: blob }); return true; }
+    catch (e) { if (!e || e.code !== "declined") toast(e && e.code === "rejected_extension" ? "That file type can't be saved here. Open Mento on its website to export it." : "The file couldn't be saved here."); return false; }
+  }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = filename;
+  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  return true;
+}
+
+// ---------- Notes as a PDF ----------
+// Built in the browser with jsPDF (vendor/jspdf, MIT), so it works on the website and inside a
+// Claude artifact (where printing is blocked). Saved through saveFile().
+let PDFSRC = null;          // the notes on screen: { title, sub, n, mine }
+let jsPdfLib = null;
+function loadJsPdf() {
+  if (jsPdfLib) return Promise.resolve(jsPdfLib);
+  const tryLoad = src => new Promise((res, rej) => {
+    const sc = document.createElement("script"); sc.src = src;
+    sc.onload = () => { if (window.jspdf && window.jspdf.jsPDF) { jsPdfLib = window.jspdf.jsPDF; res(jsPdfLib); } else rej(new Error("jsPDF missing")); };
+    sc.onerror = () => { sc.remove(); rej(new Error("jsPDF didn't load")); };
+    document.head.appendChild(sc);
+  });
+  return tryLoad("vendor/jspdf/jspdf.umd.min.js").catch(() => tryLoad("https://cdn.jsdelivr.net/npm/jspdf@4.2.1/dist/jspdf.umd.min.js"));
+}
+// The PDF's built-in fonts only cover Western European characters (WinAnsi), so maths and science
+// symbols are written in plain form: x² → x^2, H₂O → H2O, − → -, → → ->, √ → sqrt, Ω → ohm.
+const PDF_SUP = { "⁰": "0", "¹": "1", "²": "2", "³": "3", "⁴": "4", "⁵": "5", "⁶": "6", "⁷": "7", "⁸": "8", "⁹": "9", "⁺": "+", "⁻": "-", "ⁿ": "n", "ˣ": "x" };
+const PDF_SUB = { "₀": "0", "₁": "1", "₂": "2", "₃": "3", "₄": "4", "₅": "5", "₆": "6", "₇": "7", "₈": "8", "₉": "9", "₊": "+", "₋": "-", "ᵢ": "i", "ₒ": "o" };
+const PDF_MAP = { "−": "-", "–": "-", "—": " - ", "→": "->", "←": "<-", "↔": "<->", "⇌": "<=>", "≈": "~", "≠": "!=", "≤": "<=", "≥": ">=", "√": "sqrt", "π": "pi", "θ": "theta",
+  "Δ": "delta ", "α": "alpha", "β": "beta", "γ": "gamma", "λ": "lambda", "ω": "omega", "Ω": "ohm", "∠": "angle ", "∴": "therefore", "∞": "infinity", "⋅": "·", "∙": "·", "ℓ": "l",
+  "✓": "v", "✔": "v", "✗": "x", "…": "...", " ": " ", " ": " ", " ": " " };
+const PDF_OK = /^[\x20-\x7e\xa1-\xff€‚ƒ„†‡ˆ‰Š‹ŒŽ‘’“”•˜™š›œžŸ]$/;
+function pdfText(s) {
+  return String(s == null ? "" : s)
+    .replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹⁺⁻ⁿˣ]+/g, m => "^" + (m.length > 1 ? "(" : "") + [...m].map(c => PDF_SUP[c]).join("") + (m.length > 1 ? ")" : ""))
+    .replace(/[₀₁₂₃₄₅₆₇₈₉₊₋ᵢₒ]/g, c => PDF_SUB[c])
+    .replace(/./gu, c => PDF_OK.test(c) || c === "\t" ? c : PDF_MAP[c] != null ? PDF_MAP[c] : ([...c.normalize("NFKD")].filter(x => PDF_OK.test(x)).join("") || ""));
+}
+async function notesPdf(src) {
+  const JsPDF = await loadJsPdf();
+  const doc = new JsPDF({ unit: "pt", format: "letter" });
+  const W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 54, CW = W - 2 * M;
+  let y = M;
+  const ensure = h => { if (y + h > H - M - 14) { doc.addPage(); y = M; } };
+  const para = (s, o = {}) => {
+    const size = o.size || 11, lh = size * 1.4, indent = o.indent || 0;
+    doc.setFont("helvetica", o.bold ? "bold" : o.italic ? "italic" : "normal"); doc.setFontSize(size); doc.setTextColor(o.color || "#111111");
+    doc.splitTextToSize(pdfText(s), CW - indent).forEach(line => { ensure(lh); doc.text(line, M + indent, y + size); y += lh; });
+    y += o.after != null ? o.after : 4;
+  };
+  const list = (items, numbered) => items.forEach((it, i) => {
+    const mark = numbered ? `${i + 1}.` : "•", size = 11, lh = size * 1.4;
+    doc.setFont("helvetica", "normal"); doc.setFontSize(size); doc.setTextColor("#111111");
+    const lines = doc.splitTextToSize(pdfText(it), CW - 18);
+    lines.forEach((line, j) => { ensure(lh); if (!j) doc.text(mark, M + 2, y + size); doc.text(line, M + 18, y + size); y += lh; });
+    y += 2;
+  });
+  const section = label => {
+    ensure(40); y += 10;
+    doc.setDrawColor("#cbcbc6"); doc.setLineWidth(0.75); doc.line(M, y, W - M, y); y += 8;
+    doc.setFont("helvetica", "bold"); doc.setFontSize(9); doc.setTextColor("#5f5f5b"); doc.text(pdfText(label).toUpperCase(), M, y + 9, { charSpace: 0.8 }); y += 18;
+  };
+  const table = d => {
+    const cols = [""].concat(arr(d.columns)), rows = arr(d.rows); if (cols.length < 2 || !rows.length) return;
+    if (d.title) para(d.title, { bold: true, after: 2 });
+    const cw = CW / cols.length, size = 9.5, lh = size * 1.35;
+    const drawRow = (cells, head) => {
+      doc.setFont("helvetica", head ? "bold" : "normal"); doc.setFontSize(size);
+      const wrapped = cells.map((c, i) => doc.splitTextToSize(pdfText(c), cw - 8)), h = Math.max(...wrapped.map(w => w.length)) * lh + 8;
+      ensure(h);
+      wrapped.forEach((w, i) => { doc.setFont("helvetica", head || i === 0 ? "bold" : "normal"); doc.rect(M + i * cw, y, cw, h); w.forEach((line, j) => doc.text(line, M + i * cw + 4, y + 4 + size + j * lh)); });
+      y += h;
+    };
+    doc.setDrawColor("#cbcbc6"); doc.setTextColor("#111111");
+    drawRow(cols, true); rows.forEach(r => drawRow(cols.map((_, i) => arr(r)[i] || ""), false)); y += 8;
+  };
+  const n = src.n || {};
+  // Header
+  doc.setFont("helvetica", "bold"); doc.setFontSize(22); doc.setTextColor("#111111");
+  doc.splitTextToSize(pdfText(src.title), CW).forEach(line => { doc.text(line, M, y + 22); y += 28; });
+  if (src.sub) para(src.sub, { size: 10, color: "#5f5f5b", after: 2 });
+  para(`Study notes from Mento · ${niceDay(dayKey())}`, { size: 9, color: "#5f5f5b", after: 6 });
+  // Body, in the same order as the screen
+  if (n.summary) { section("The big idea"); para(n.summary, { size: 12 }); }
+  const rem = rememberList(n); if (rem.length) { section("Must remember"); list(rem, true); }
+  if (arr(n.terms).length) { section("Key terms"); arr(n.terms).forEach(x => { para(x.term || "", { bold: true, after: 0 }); para(x.def || "", { indent: 12 }); }); }
+  const pts = arr(n.points);
+  if (pts.length) {
+    const groups = pts.some(p => p.level) ? [["basic", "Start here"], ["core", "Core ideas"], ["detail", "Going deeper"]].map(([k, l]) => [l, pts.filter(p => (p.level || "core") === k)]) : [["Key points", pts]];
+    groups.forEach(([label, g]) => { if (!g.length) return; section(label); g.forEach(p => { if (p.title) para(p.title, { bold: true, after: 2 }); if (arr(p.bullets).length) list(arr(p.bullets)); if (p.body) para(p.body); }); });
+  }
+  if (arr(n.tables).length) { section("Compare"); arr(n.tables).forEach(table); }
+  if (arr(n.diagrams).length) { section("Diagrams"); arr(n.diagrams).forEach(d => { if (d.title) para(d.title, { bold: true, after: 2 }); const st = arr(d.steps); if (st.length) list(d.type === "cycle" ? st.concat([`(back to: ${st[0]})`]) : st, true); }); }
+  if (arr(n.figures).length) para("This topic also has labelled diagrams. Open the notes in Mento to see them.", { italic: true, size: 10, color: "#5f5f5b" });
+  const exs = arr(n.examples).length ? arr(n.examples) : (n.example && n.example.problem ? [n.example] : []);
+  exs.forEach((ex, i) => { section(`Worked example${exs.length > 1 ? " " + (i + 1) : ""}`); para(ex.problem || "", { bold: true }); list(arr(ex.steps), true); if (ex.answer) para("Answer: " + ex.answer, { bold: true }); });
+  if (n.deeper) { section("Deeper dive"); para(n.deeper); }
+  if (arr(n.mistakes).length) { section("Common mistakes"); list(arr(n.mistakes)); }
+  if (arr(n.memory).length) { section("Memory tricks"); list(arr(n.memory)); }
+  if (arr(n.check).length) { section("Check yourself"); arr(n.check).forEach((c, i) => { para(`${i + 1}. ${c.q || ""}`, { bold: true, after: 1 }); para("Answer: " + (c.a || ""), { indent: 14, color: "#5f5f5b" }); }); }
+  if (src.mine && src.mine.trim()) { section("Your own notes"); src.mine.trim().split(/\n+/).forEach(l => para(l)); }
+  // Footer on every page
+  const pages = doc.getNumberOfPages();
+  for (let i = 1; i <= pages; i++) {
+    doc.setPage(i); doc.setFont("helvetica", "normal"); doc.setFontSize(8.5); doc.setTextColor("#5f5f5b");
+    doc.text(pdfText(`Mento · ${src.title}`).slice(0, 90), M, H - M + 20); doc.text(`Page ${i} of ${pages}`, W - M, H - M + 20, { align: "right" });
+  }
+  return doc.output("blob");
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest && e.target.closest("[data-pdf]");
+  if (!b || !PDFSRC) return;
+  const label = b.textContent; b.disabled = true; b.textContent = "Making PDF…";
+  try {
+    const blob = await notesPdf(PDFSRC);
+    const name = `mento-notes-${String(PDFSRC.title).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "notes"}.pdf`;
+    if (await saveFile(name, blob)) toast("PDF saved");
+  } catch (er) { toast("The PDF couldn't be made. Check your connection and try again."); }
+  b.disabled = false; b.textContent = label;
+});
+
 // ---------- Backup / restore ----------
 function storeBytes() { try { return (localStorage.getItem(KEY) || "").length * 2; } catch (e) { return 0; } }
 function renderDataCard() {
@@ -3991,9 +4660,7 @@ function renderDataCard() {
 }
 $("exportBtn").onclick = () => {
   const blob = new Blob([JSON.stringify({ app: "mento", exported: new Date().toISOString(), data: S })], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `mento-backup-${dayKey()}.json`;
-  document.body.append(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
-  S.lastBackup = dayKey(); save(); toast("Backup downloaded");
+  saveFile(`mento-backup-${dayKey()}.json`, blob).then(ok => { if (ok) { S.lastBackup = dayKey(); save(); toast("Backup saved"); } });
 };
 let importArmed = null;
 $("importBtn").onclick = () => { $("importErr").hidden = true; $("importIn").click(); };
@@ -4079,7 +4746,9 @@ function renderNotes(ctx, n) {
     ${(n.styles || []).length ? `<div class="row">${n.styles.map(id => styleById(id) ? `<span class="tag">${esc(styleById(id).name)}</span>` : "").join("")}</div>` : ""}
     ${canRedo && (old || styleChanged) ? `<div class="card"><p class="small">${old ? "These notes were made before the latest improvements (more complete coverage and labeled diagrams)." : "Your learning style changed since these notes were written."}</p><button class="btn soft" id="nRedo">${old ? "Regenerate with improvements" : "Rewrite for my style"}</button></div>` : ""}
     ${notesBody(n)}
-    <button class="btn" id="nQuiz">Quiz me on this</button>`;
+    <button class="btn" id="nQuiz">Quiz me on this</button>
+    <button class="btn ghost" data-pdf>Download as PDF</button>`;
+  PDFSRC = { title, sub: ctx.key ? `${ctx.sj} · ${gLabel(ctx.g)}${ctx.unit ? " · " + ctx.unit : ""}` : (t ? t.subject : ""), n };
   $("nBack").onclick = () => showHub(ctx);
   if ($("nRedo")) $("nRedo").onclick = () => openNotes(ctx, true);
   $("nQuiz").onclick = () => { const tt = hubTopic(ctx); if (ctx.key) genQuiz(ctx); else if (tt) startDiag(tt.id); };
@@ -4089,15 +4758,18 @@ function renderNotes(ctx, n) {
 // ---------- Import material: photos, PDFs, text ----------
 const SRC = { images: [], pdfs: [], texts: [], paste: "" };
 let pdfLib = null;
+// pdf.js is served from this site (vendor/pdfjs, Apache-2.0). If that isn't available (for example when
+// index.html runs on its own as a Claude artifact), fall back to the public CDN.
 function loadPdfJs() {
   if (pdfLib) return Promise.resolve(pdfLib);
-  return new Promise((res, rej) => {
+  const tryLoad = base => new Promise((res, rej) => {
     const sc = document.createElement("script");
-    sc.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
-    sc.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"; pdfLib = window.pdfjsLib; res(pdfLib); } catch (e) { rej(e); } };
-    sc.onerror = () => rej(new Error("PDF reader didn't load"));
+    sc.src = base + "pdf.min.js";
+    sc.onload = () => { try { window.pdfjsLib.GlobalWorkerOptions.workerSrc = base + "pdf.worker.min.js"; pdfLib = window.pdfjsLib; res(pdfLib); } catch (e) { rej(e); } };
+    sc.onerror = () => { sc.remove(); rej(new Error("PDF reader didn't load")); };
     document.head.appendChild(sc);
   });
+  return tryLoad("vendor/pdfjs/").catch(() => tryLoad("https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/"));
 }
 const canvasBlob = (cv, q = .82) => new Promise(r => cv.toBlob(b => r(b), "image/jpeg", q));
 async function pdfMaterial(file, maxImages) {
@@ -4137,10 +4809,37 @@ function renderSources() {
   const has = chips.length || SRC.paste.trim().length > 20;
   $("analyzeBtn").hidden = !has; $("scanErr").hidden = true;
 }
+// Read the text of a Word (.docx) file in the browser: it's a zip, so find word/document.xml and
+// inflate it with the built-in DecompressionStream. No library, nothing uploaded.
+async function docxText(file) {
+  const buf = new Uint8Array(await file.arrayBuffer()), dv = new DataView(buf.buffer, buf.byteOffset, buf.byteLength);
+  let e = -1;
+  for (let i = buf.length - 22; i >= Math.max(0, buf.length - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw new Error("not a .docx file");
+  let p = dv.getUint32(e + 16, true);
+  for (let k = 0, n = dv.getUint16(e + 10, true); k < n; k++) {
+    if (dv.getUint32(p, true) !== 0x02014b50) break;
+    const method = dv.getUint16(p + 10, true), size = dv.getUint32(p + 20, true), nl = dv.getUint16(p + 28, true), xl = dv.getUint16(p + 30, true), cl = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    if (new TextDecoder().decode(buf.subarray(p + 46, p + 46 + nl)) === "word/document.xml") {
+      const start = off + 30 + dv.getUint16(off + 26, true) + dv.getUint16(off + 28, true), data = buf.subarray(start, start + size);
+      const xml = method === 0 ? new TextDecoder().decode(data)
+        : method === 8 ? await new Response(new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).text()
+        : (() => { throw new Error("unsupported .docx compression"); })();
+      return xml.replace(/<w:tab\/>/g, "\t").replace(/<w:br[^>]*\/>/g, "\n").replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "")
+        .replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, "&").replace(/\n{3,}/g, "\n\n").trim();
+    }
+    p += 46 + nl + xl + cl;
+  }
+  throw new Error("no document text found");
+}
 function addFiles(list) {
   Array.from(list || []).forEach(f => {
     if (/^image\//.test(f.type)) SRC.images.push(f);
     else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) SRC.pdfs.push(f);
+    else if (/\.docx$/i.test(f.name) || f.type === "application/vnd.openxmlformats-officedocument.wordprocessingml.document")
+      docxText(f).then(t => { SRC.texts.push({ name: f.name, text: t.slice(0, 40000) }); renderSources(); })
+        .catch(() => { $("scanErr").textContent = `${f.name} couldn't be read. Save it as a PDF or copy and paste the text instead.`; $("scanErr").hidden = false; });
+    else if (/\.doc$/i.test(f.name)) { $("scanErr").textContent = "Older .doc files can't be read. Save it as .docx or PDF, or paste the text."; $("scanErr").hidden = false; }
     else if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) f.text().then(t => { SRC.texts.push({ name:f.name, text:t.slice(0, 40000) }); renderSources(); });
     else if (/^audio\//.test(f.type) || /\.(m4a|mp3|wav|aac)$/i.test(f.name)) { $("scanErr").textContent = "Audio can't be read here yet. Paste a transcript instead (see the tip below)."; $("scanErr").hidden = false; }
   });
@@ -4233,6 +4932,7 @@ function renderCustom() {
   const t = mineById(CN.id); if (!t) return nav("scan");
   const n = S.notes[t.id];
   const qa = (t.qa || []).slice(-6);
+  PDFSRC = { title: t.name, sub: t.subject, n, mine: t.myNotes || "" };
   $("notes").innerHTML = `
     <div class="row"><button class="x" id="cBack" aria-label="Back"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></button><span class="label">Scan · My notes</span></div>
     ${CN.editTitle ? `<div class="row" style="flex-wrap:nowrap"><input type="text" id="cTitleIn" maxlength="60" value="${esc(t.name)}" style="font:800 22px var(--display)"><button class="cb on" id="cTitleOk">Save</button></div>`
@@ -4243,6 +4943,7 @@ function renderCustom() {
       <button class="btn" id="cQuiz">Quiz me</button>
       <button class="btn soft" id="cAsk">${CN.ask ? "Hide questions" : "Ask a question"}</button>
       <button class="btn soft" id="cAdd">Add material</button>
+      ${n ? `<button class="btn ghost" data-pdf>Download as PDF</button>` : ""}
     </div>
     ${CN.busy ? `<div class="card"><div class="status"><span class="spin"></span><span id="cMsg">${esc(CN.busy)}</span></div><button class="btn ghost" id="cStop">Stop</button></div>` : ""}
     <p class="err" id="cErr" hidden></p>
@@ -4323,7 +5024,10 @@ $("addIn").onchange = async e => {
   const keep = { images:SRC.images, pdfs:SRC.pdfs, texts:SRC.texts, paste:SRC.paste };
   SRC.images = []; SRC.pdfs = []; SRC.texts = []; SRC.paste = "";
   files.forEach(f => { if (/^image\//.test(f.type)) SRC.images.push(f); else if (f.type === "application/pdf" || /\.pdf$/i.test(f.name)) SRC.pdfs.push(f); });
-  for (const f of files) if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) SRC.texts.push({ name:f.name, text:(await f.text()).slice(0, 40000) });
+  for (const f of files) {
+    if (/^text\//.test(f.type) || /\.(txt|md)$/i.test(f.name)) SRC.texts.push({ name:f.name, text:(await f.text()).slice(0, 40000) });
+    else if (/\.docx$/i.test(f.name)) { try { SRC.texts.push({ name:f.name, text:(await docxText(f)).slice(0, 40000) }); } catch (er) {} }
+  }
   CN.busy = "Reading the new material…"; renderCustom(); CN.ctl = new AbortController();
   try {
     const mat = await gatherMaterial($("cMsg"));
@@ -4509,6 +5213,7 @@ function renderProgress() {
     $("pgStart").onclick = () => nav("lessons");
   } else {
     const wk = w.answers ? `${w.answers} question${w.answers === 1 ? "" : "s"} in ${w.sessions} session${w.sessions === 1 ? "" : "s"} on ${w.days} day${w.days === 1 ? "" : "s"}` : "No practice yet this week";
+    const tm = w.mins ? ` About ${w.mins} minute${w.mins === 1 ? "" : "s"} of practice this week${pw.mins ? `, ${pw.mins} last week` : ""}.` : "";
     const cmp = pw.answers ? `Last week: ${pw.answers} question${pw.answers === 1 ? "" : "s"} on ${pw.days} day${pw.days === 1 ? "" : "s"}.` : "";
     const accCmp = w.answers >= 5 && pw.answers >= 5 ? ` Accuracy ${pctTxt(w.acc)} this week, ${pctTxt(pw.acc)} last week.` : w.answers >= 5 ? ` Accuracy this week: ${pctTxt(w.acc)}.` : "";
     const subj = P.subjects.map(sb => {
@@ -4519,7 +5224,7 @@ function renderProgress() {
         <span class="meter"><i style="width:${Math.max(4, a * 100)}%;background:${statusColor[status(a)]}"></i></span><p>${esc(line)}</p></div>`; }).join("");
     $("progress").innerHTML = `${back}<h1>Your progress</h1>
       <p class="muted">Everything here comes from your practice in Mento. It shows how your practice is going, not your school marks.</p>
-      <div class="card"><span class="label">This week</span><p class="pgbig">${esc(wk)}</p><p class="muted small">${esc(cmp + accCmp)}</p></div>
+      <div class="card"><span class="label">This week</span><p class="pgbig">${esc(wk)}</p><p class="muted small">${esc(cmp + accCmp + tm)}</p></div>
       ${P.improving.length ? `<div class="card"><span class="label">Improving</span>${P.improving.slice(0, 4).map(row).join("")}</div>` : ""}
       ${P.attention.length ? `<div class="card"><span class="label">Needs attention</span>${P.attention.slice(0, 4).map(row).join("")}</div>` : ""}
       <div class="card"><span class="label">By subject</span>${subj}</div>
@@ -4538,7 +5243,7 @@ $("youProgress").onclick = renderProgress;
 S.ptests = S.ptests || {};
 async function startPracticeTest(test) {
   const have = S.ptests[test.id];
-  if (have && have.lessonsSig === test.lessons.map(l => l.key).join(",")) return runPractice(have);
+  if (have && have.lessonsSig === test.lessons.map(l => l.key).join(",") + "|" + (test.materials || []).join(",")) return runPractice(have);
   if (!sampler) { toast("Practice tests need generation, which isn't available here"); return; }
   $("genLabel").textContent = `${testName(test)} · ${niceDay(test.date)}`; $("genTitle").textContent = "Practice test";
   $("genErr").hidden = true; $("genStatus").hidden = false; $("genStop").textContent = "Cancel"; $("genWhat").textContent = "practice test";
@@ -4550,11 +5255,17 @@ async function startPracticeTest(test) {
 Course: ${gLabel(test.g)}, ${test.course}. Lessons on the test: ${test.lessons.map(l => l.u).join("; ")}.
 Cover every lesson, mix easy and hard questions the way a teacher would, as taught in ${R.std}.
 Use one skill per group of related lessons (2-4 skills), named after those lessons.
+${testMaterials(test).length ? `
+The student chose their own study material for this test (below). Base questions on it first. Add a "src" field to every question: "notes" if the question and its answer are directly supported by the material, or "course" if it uses course knowledge that is not in the material. Never present course knowledge as if it were in their notes. If the material leaves out a lesson on the test, cover that lesson with "course" questions.
 
+=== Student's material ===
+${testMaterials(test).map(t => sourceText(t)).join("\n\n").slice(0, 40000)}
+=== End of material ===
+` : ""}
 ` + quizRules(Math.min(24, Math.max(12, test.lessons.length * 2 + 6)));
   try {
     const out = await sampler.json(prompt, { signal: genCtl.signal, cache: false });
-    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(","), practice: true, testId: test.id });
+    const t = toTopic(out, { id: "p" + Date.now().toString(36), subject: testName(test), name: "Practice test", lessonsSig: test.lessons.map(l => l.key).join(",") + "|" + (test.materials || []).join(","), practice: true, testId: test.id });
     S.ptests[test.id] = t; save(); runPractice(t);
   } catch (e) {
     if (e && e.code === "cancelled") return;

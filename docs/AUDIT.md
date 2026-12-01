@@ -162,3 +162,18 @@ Still open:
 
 - **Curriculum verification is done at the strand level** for all 30 Ontario courses (see `docs/CURRICULUM.md`). Lesson-level checks against specific expectations, and a teacher's review of the built-in questions, are still open.
 - The built-in content was written from standard Grade 9–10 material and checked automatically for internal correctness. It hasn't yet been checked by a teacher against Ontario expectations.
+
+### Update: remaining free items done (2026-11-30, night)
+
+These are now done (see `docs/CHANGELOG.md`):
+- practice-test settings and mixed practice;
+- confidence ratings and study time;
+- matching and multi-step questions;
+- explanation options and Word import;
+- study materials per test, with source labels;
+- optional rewards;
+- an accessibility audit, now part of CI;
+- self-hosted fonts and PDF reader;
+- a privacy notice.
+
+What's left needs money or a server: AI on the standalone site, accounts and sync, push notifications, analytics and subscriptions. A teacher's review of the built-in questions, and lesson-level curriculum checks, are also still open.

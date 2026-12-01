@@ -7,6 +7,8 @@ import path from "path";
 import { fileURLToPath } from "url";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
+import { answerCurrent } from "./answer.mjs";
+import { makeDocx } from "./docx.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../..");
 const url = "file://" + path.join(root, "index.html");
@@ -88,9 +90,7 @@ await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key:
 await page.click("#hubQuiz");
 const firstSet = await page.evaluate(() => Q.t.qs.map(q => q.q).join("|"));
 for (let i = 0; i < 20 && await page.isVisible("#quiz"); i++) {
-  const q = await page.evaluate(() => Q.t.qs[Q.cur]);
-  if (q.ty === "num" || q.ty === "fill") { await page.fill("#qIn", q.a); await page.click("#qSubmit"); }
-  else await page.click(`#qOpts .opt[data-v="${q.a.replace(/"/g, '\\"')}"]`);
+  const q = await answerCurrent(page, true);
   if (!/Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle"))) fails.push("built-in answer marked wrong: " + q.q);
   await page.click("#fbNext");
 }
@@ -104,6 +104,18 @@ const note = await page.evaluate(() => { S.prof.grade = "10"; S.ui.s = "History"
 check(/revised this course for the 2026–27/.test(note || ""), "revised CHC2D shows a notice in Lessons");
 const noNote = await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; nav("lessons"); const h = $("courseNote").hidden; S.prof.grade = "9"; save(); return h; });
 check(noNote, "other courses show no notice");
+
+// ---- study a whole unit from the Lessons tab; notes for every lesson without AI ----
+await page.evaluate(() => { S.ui.s = "Math"; S.ui.g = "9"; S.ui.open = { Math9: 0 }; nav("lessons"); });
+await page.click('[data-unit-study="0"]');
+const unitSel = await page.evaluate(() => ({ n: TS.sel.size, name: TS.name, visible: !$("tplan").hidden }));
+check(unitSel.visible && unitSel.n === 5 && unitSel.name === "Number test", "'Study this whole unit' starts a test with every lesson in the unit selected");
+await page.evaluate(() => nav("today"));
+const builtinNotes = await page.evaluate(() => {
+  const tst = { id: "tn", name: "Number test", sj: "Math", g: "9", region: "CA", course: "Mathematics (MTH1W)", date: "2099-01-01", lessons: ["Rational numbers & operations", "Percents"].map(u => ({ key: "Math|9|Number|" + u, u, unit: "Number" })) };
+  openTestNotes(tst); return $("notes").textContent; });
+check(/Notes for every lesson/.test(builtinNotes) && /Rational numbers & operations/.test(builtinNotes) && /built-in key ideas/.test(builtinNotes), "without AI, notes for every lesson combine the built-in key ideas");
+await page.evaluate(() => nav("today"));
 
 // ---- progress page ----
 await page.evaluate(() => nav("today"));
@@ -151,6 +163,67 @@ check(/^BEGIN:VCALENDAR\r\n/.test(icsText) && /END:VCALENDAR\r\n$/.test(icsText)
 check((icsText.match(/BEGIN:VEVENT/g) || []).length >= 2 && icsText.includes("TRIGGER:PT16H"), "calendar file has study days with reminders");
 check(icsText.split("\r\n").every(l => l.length <= 75), "calendar lines are folded");
 
+// ---- practice test settings, timed practice test, mixed practice with confidence ----
+check(!(await page.isDisabled("#tdPT")) && !(await page.isDisabled("#tdMix")), "test offers a practice test and mixed practice from built-in questions");
+await page.click("#ptMore summary");
+await page.click('#ptN button[data-v="10"]');
+await page.click('#ptMins button[data-v="0"]');
+check(/10 questions · no time limit/.test(await page.textContent("#tdPT")), "practice test settings apply");
+await page.click("#tdPT");
+await page.waitForTimeout(100);
+check(await page.evaluate(() => Q && Q.t.mixed && Q.t.practice && Q.total === Q.t.qs.length && !Q.timer), "practice test assembled with the chosen length and no timer");
+const answerAll = async () => { for (let i = 0; i < 30 && await page.isVisible("#quiz"); i++) {
+  await answerCurrent(page, true);
+  await page.click("#fbNext"); } };
+await answerAll();
+check(await page.isVisible("#results") && /By lesson/.test(await page.textContent("#results")), "practice test results break down by lesson");
+check(await page.evaluate(() => (S.practiceRuns[S.tests[0].id] || []).length) === 1, "practice test result is recorded for readiness");
+await page.click("#mixBack");
+await page.click("#tdMix");
+await page.waitForTimeout(100);
+await answerCurrent(page, true);
+check(await page.isVisible("#fbConf") && /Correct|Nice|got it|Exactly/.test(await page.textContent("#fbTitle")), "mixed practice shows feedback and asks how sure you were");
+await page.click('#fbConf [data-c="2"]');
+const lastEv = await page.evaluate(() => Q.lastEv);
+check(lastEv && lastEv.c === 2 && Number.isFinite(lastEv.t) && lastEv.src === "mixed", "confidence and answer time are recorded");
+await page.evaluate(() => { Q = null; openTest(S.tests[0].id); });
+
+// ---- notes download as a PDF ----
+const symbols = await page.evaluate(() => [pdfText("x² + 2x³"), pdfText("H₂O → 2H₂ + O₂"), pdfText("10⁻³ m, −5 ≈ √25 Ω, café, 3 × 4 = 12°")]);
+check(symbols[0] === "x^2 + 2x^3" && symbols[1] === "H2O -> 2H2 + O2" && symbols[2] === "10^(-3) m, -5 ~ sqrt25 ohm, café, 3 × 4 = 12°", "maths and science symbols are written in plain form for the PDF: " + JSON.stringify(symbols));
+await page.evaluate(k => { const [sj, g, unit, u] = k.split("|"); showHub({ key: k, sj, g, unit, u, region: "CA" }); }, "Science|10|Chemistry|Balancing chemical equations");
+await page.click("#hubNotes");
+check(await page.isVisible("#notes [data-pdf]"), "notes have a Download as PDF button");
+const [pdfDl] = await Promise.all([page.waitForEvent("download"), page.click("#notes [data-pdf]")]);
+const pdfBytes = (await import("fs")).readFileSync(await pdfDl.path());
+check(/\.pdf$/.test(pdfDl.suggestedFilename()) && pdfBytes.slice(0, 5).toString() === "%PDF-" && pdfBytes.length > 2000, `notes download as a real PDF (${pdfDl.suggestedFilename()}, ${pdfBytes.length} bytes)`);
+await page.evaluate(() => nav("today"));
+
+// ---- Word documents are read in the browser ----
+const docxB64 = makeDocx(["Photosynthesis makes glucose.", "Chlorophyll & light: <key> ideas"]).toString("base64");
+const docxOut = await page.evaluate(async b64 => {
+  const bytes = Uint8Array.from(atob(b64), c => c.charCodeAt(0));
+  return docxText(new File([bytes], "notes.docx"));
+}, docxB64);
+check(docxOut === "Photosynthesis makes glucose.\nChlorophyll & light: <key> ideas", "Word (.docx) text is extracted: " + JSON.stringify(docxOut));
+const badDocx = await page.evaluate(async () => { try { await docxText(new File(["not a zip"], "x.docx")); return "no error"; } catch (e) { return "error"; } });
+check(badDocx === "error", "a broken .docx is rejected instead of crashing");
+
+// ---- study materials chosen for a test feed mixed practice, with source labels ----
+const matOk = await page.evaluate(() => {
+  const qs = [0, 1, 2, 3, 4, 5, 6, 7].map(i => ({ k: "a", d: 2, ty: "mc", q: `From my notes question ${i}?`, a: "Right", w: ["Wrong A", "Wrong B"], why: "Because the notes say so." }));
+  S.mine.push({ id: "nMAT", subject: "Science", name: "My chemistry notes", skills: { a: { name: "Notes skill", tip: "Tip." } }, qs });
+  S.tests[0].materials = ["nMAT"]; save(); openTest(S.tests[0].id);
+  return !!document.querySelector('#tdMat .cb.on[data-id="nMAT"]');
+});
+check(matOk, "study materials can be chosen for a test");
+await page.click("#tdMix");
+await page.waitForTimeout(100);
+check(await page.evaluate(() => Q.t.qs.some(q => q.lk === "nMAT")), "mixed practice includes questions from the chosen notes");
+await answerCurrent(page, true);
+check(/^Source: /.test(await page.textContent("#fbSrc")), "each answered question says where it came from");
+await page.evaluate(() => { Q = null; S.tests[0].materials = []; save(); openTest(S.tests[0].id); });
+
 // ---- built-in lesson evidence counts toward a test containing that lesson ----
 const linked = await page.evaluate(() => {
   const k = "Math|9|Linear relations|Equation of a line (y = mx + b)";
@@ -169,6 +242,22 @@ await page.evaluate(() => nav("today"));
 await page.reload();
 await page.waitForTimeout(400);
 check(await page.evaluate(() => (S.tests || []).length) === 2, "data persists across reload");
+
+// ---- rewards: optional, and shown on results ----
+await page.evaluate(() => nav("you"));
+check(await page.isVisible("#rwCard") && /Level \d+/.test(await page.textContent("#rwLevel")), "rewards card shows a level");
+await page.evaluate(() => { $("persAcc").open = true; });
+await page.click("#gamify");
+check(await page.isHidden("#rwCard"), "XP and achievements can be turned off");
+await page.click("#gamify");
+
+// ---- privacy notice ----
+await page.evaluate(() => nav("you"));
+await page.click("#privBtn");
+const priv = await page.textContent("#privacy");
+check(/stored only in this browser|saved in this browser only/i.test(priv) && /No ads, no tracking/.test(priv) && /Reset/.test(priv), "privacy notice opens and covers storage, tracking and deletion");
+check(!/site owner|update both together/i.test(priv), "owner-only notes stay out of the in-app notice");
+await page.click("#pvBack");
 
 // ---- feedback ----
 await page.evaluate(() => nav("you"));

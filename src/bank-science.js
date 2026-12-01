@@ -1,6 +1,6 @@
 // ---- Grade 9 & 10 science (SNC1W, SNC2D) ----
 (function (B) {
-  const { K, mc, num, tf, fill, bank, show, sup, sub, round, MINUS, gcd } = B;
+  const { K, mc, num, tf, fill, match, multi, bank, show, sup, sub, round, MINUS, gcd } = B;
 
   // ---------------- Chemistry data (first 20 elements) ----------------
   // [Z, symbol, name, most common mass number]
@@ -95,6 +95,8 @@
 
   B.add(K("Science", 9, "Chemistry", "The periodic table & families"), {
     a: { name: "Chemical families", tip: "Group 1: alkali metals (very reactive). Group 2: alkaline earth metals. Group 17: halogens (reactive non-metals). Group 18: noble gases (unreactive).", g: [
+      T => { const pick = ["Alkali metals", "Alkaline earth metals", "Halogens", "Noble gases"].map(f => T.pick(Object.keys(FAMILY).filter(sy => FAMILY[sy] === f)));
+        return match("Match each element to its family.", pick.map(sy => [cap(EL.find(e => e[1] === sy)[2]), FAMILY[sy]]), "Group 1: alkali metals. Group 2: alkaline earth metals. Group 17: halogens. Group 18: noble gases.", { d: 2 }); },
       T => { const s = T.pick(Object.keys(FAMILY)), n = EL.find(e => e[1] === s)[2], fam = FAMILY[s];
         return mc(`Which family does ${n} (${s}) belong to?`, fam, ["Alkali metals", "Alkaline earth metals", "Halogens", "Noble gases"].filter(x => x !== fam), `${cap(n)} is in the ${fam.toLowerCase()} family.`); },
       T => bank([tf("Noble gases rarely react because their outer shell is full.", true, "A full valence shell is stable, so noble gases don't need to gain, lose or share electrons."),
@@ -180,6 +182,9 @@
   const I_ = [0.5, 1, 1.5, 2, 2.5, 3, 4, 5];
   B.add(K("Science", 9, "Physics", "Ohm's law"), {
     a: { name: "Using V = IR", tip: "Ohm's law: V = I × R (volts = amps × ohms). Rearranged: I = V ÷ R and R = V ÷ I.", g: [
+      T => { const V = T.pick([6, 9, 12, 24, 120]), R = V === 120 ? T.pick([12, 15, 20, 24, 30, 40]) : T.pick([2, 3, 4, 6, 8, 12]), r = round(V / R, 2), P = round(V * V / R, 1);
+        return multi(`A ${V} V source is connected to a ${R} Ω heating element.`, [{ q: "a) What current flows (two decimals)?", a: r.a, unit: "A", tol: r.tol, check: `${V}/${R}` }, { q: "b) What is the power (one decimal)?", a: P.a, unit: "W", tol: P.tol, check: `${V}*${V}/${R}` }],
+          `a) I = V ÷ R = ${V} ÷ ${R} ≈ ${r.a} A. b) P = VI = ${V} × ${(V / R).toFixed(3)} ≈ ${P.a} W.`, { d: 3 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40); return num(`A current of ${I} A flows through a ${R} Ω resistor. What is the voltage?`, B.fmt(I * R, 2), `V = IR = ${I} × ${R} = ${B.fmt(I * R, 2)} V.`, { unit: "V", tol: 0.01, d: 1 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40), V = I * R; return num(`A ${B.fmt(V, 2)} V battery is connected to a ${R} Ω resistor. What current flows?`, I, `I = V ÷ R = ${B.fmt(V, 2)} ÷ ${R} = ${I} A.`, { unit: "A", tol: 0.01 }); },
       T => { const I = T.pick(I_), R = T.int(2, 40), V = I * R; return num(`A device draws ${I} A from a ${B.fmt(V, 2)} V source. What is its resistance?`, R, `R = V ÷ I = ${B.fmt(V, 2)} ÷ ${I} = ${R} Ω.`, { unit: "Ω", tol: 0.01, d: 2 }); }] },
@@ -222,6 +227,9 @@
     a: { name: "Power", tip: "Power P = V × I, in watts (W). It's the rate energy is used.", g: [
       T => { const V = T.pick([3, 6, 9, 12, 120]), I = T.pick(I_); return num(`A device runs on ${V} V and draws ${I} A. What is its power?`, B.fmt(V * I, 2), `P = VI = ${V} × ${I} = ${B.fmt(V * I, 2)} W.`, { unit: "W", tol: 0.01, d: 1 }); }] },
     b: { name: "Energy & cost", tip: "Energy (kWh) = power (kW) × time (h). Cost = energy × price per kWh. 1000 W = 1 kW.", g: [
+      T => { const P = T.pick([500, 1000, 1200, 1500, 2000]), h = T.int(1, 8), c = T.pick([8, 10, 12, 15]), E = P / 1000 * h;
+        return multi(`A ${P} W space heater runs for ${h} h. Electricity costs ${c}¢ per kWh.`, [{ q: "a) How much energy does it use?", a: B.fmt(E, 3), unit: "kWh", tol: 0.001 }, { q: "b) What does that cost, in cents?", a: B.fmt(E * c, 2), unit: "¢", tol: 0.01 }],
+          `a) ${P} W = ${P / 1000} kW, and ${P / 1000} × ${h} = ${B.fmt(E, 3)} kWh. b) ${B.fmt(E, 3)} × ${c}¢ = ${B.fmt(E * c, 2)}¢.`, { d: 3 }); },
       T => { const P = T.pick([60, 100, 500, 1000, 1200, 1500, 2000]), h = T.int(1, 10), E = P / 1000 * h;
         return num(`A ${P} W appliance runs for ${h} h. How much energy does it use, in kWh?`, B.fmt(E, 3), `${P} W = ${P / 1000} kW. E = ${P / 1000} × ${h} = ${B.fmt(E, 3)} kWh.`, { unit: "kWh", tol: 0.001 }); },
       T => { const P = T.pick([500, 1000, 1200, 1500, 2000]), h = T.int(1, 8), c = T.pick([8, 10, 12, 15]), E = P / 1000 * h, cost = E * c;
@@ -424,6 +432,8 @@
 
   B.add(K("Science", 10, "Chemistry", "Types of chemical reactions"), {
     a: { name: "Classifying reactions", tip: "Synthesis: A + B → AB. Decomposition: AB → A + B. Single displacement: A + BC → AC + B. Double displacement: AB + CD → AD + CB. Combustion: a fuel + O₂ → CO₂ + H₂O.", g: [
+      T => { const types = T.shuffle(["Synthesis", "Decomposition", "Single displacement", "Double displacement", "Combustion"]).slice(0, 4), es = types.map(ty => T.pick(EQS.filter(e => e.type === ty)));
+        return match("Match each reaction to its type.", es.map(e => [eqText(e.L, e.R), e.type]), "Synthesis: A + B → AB. Decomposition: AB → A + B. Single displacement: A + BC → AC + B. Double displacement: AB + CD → AD + CB. Combustion: fuel + O₂ → CO₂ + H₂O.", { d: 3 }); },
       T => { const e = T.pick(EQS), types = ["Synthesis", "Decomposition", "Single displacement", "Double displacement", "Combustion"];
         return mc(`What type of reaction is this? ${eqText(e.L, e.R)}`, e.type, types.filter(x => x !== e.type), {
           Synthesis: "Two reactants combine into one product.", Decomposition: "One reactant breaks into two or more products.", "Single displacement": "An element replaces another element in a compound.",
@@ -458,6 +468,7 @@
     ["Ribosome", "Make proteins"], ["Cell membrane", "Controls what enters and leaves the cell"], ["Cell wall", "Supports and protects plant cells"], ["Vacuole", "Stores water and nutrients"]];
   B.add(K("Science", 10, "Biology", "Cell structure & organelles"), {
     a: { name: "Organelle functions", tip: "Nucleus: DNA and control. Mitochondria: energy. Chloroplasts: photosynthesis. Ribosomes: proteins. Membrane: controls entry and exit. Cell wall: support (plants).", g: [
+      T => { const pick = T.shuffle(ORG).slice(0, 4); return match("Match each organelle to its job.", pick.map(([o, f]) => [o, f]), pick.map(([o, f]) => `${o}: ${f.toLowerCase()}`).join(". ") + ".", { d: 2 }); },
       T => { const [o, f] = T.pick(ORG); return mc(`What is the main job of the ${o.toLowerCase()}?`, f, T.shuffle(ORG.filter(x => x[0] !== o)).slice(0, 3).map(x => x[1]), `${o}: ${f.toLowerCase()}.`); },
       T => { const [o, f] = T.pick(ORG); return mc(`Which organelle does this: ${f.toLowerCase()}?`, o, T.shuffle(ORG.filter(x => x[0] !== o)).slice(0, 3).map(x => x[0]), `That's the ${o.toLowerCase()}.`); }] },
     b: { name: "Plant vs animal cells", tip: "Plant cells have a cell wall, chloroplasts and one large central vacuole. Animal cells have none of these, but both have a nucleus, membrane, mitochondria and ribosomes.", g: [bank([
@@ -584,6 +595,9 @@
 
   B.add(K("Science", 10, "Physics", "Lenses & the human eye"), {
     a: { name: "The thin lens equation", tip: "1/f = 1/dₒ + 1/dᵢ. Magnification m = hᵢ/hₒ = −dᵢ/dₒ. A converging lens with the object beyond F makes a real, inverted image.", g: [
+      T => { const f = T.int(5, 20), dO = f + T.int(3, 30), di = 1 / (1 / f - 1 / dO), r = round(di, 1), m = round(di / dO, 2);
+        return multi(`An object is ${dO} cm from a converging lens with a focal length of ${f} cm.`, [{ q: "a) How far from the lens is the image (one decimal)?", a: r.a, unit: "cm", tol: r.tol, check: `1/(1/${f}-1/${dO})` }, { q: "b) What is the size of the magnification, dᵢ ÷ dₒ (two decimals)?", a: m.a, tol: 0.011, check: `(1/(1/${f}-1/${dO}))/${dO}` }],
+          `a) 1/dᵢ = 1/${f} − 1/${dO}, so dᵢ ≈ ${r.a} cm. b) m = dᵢ ÷ dₒ = ${r.a} ÷ ${dO} ≈ ${m.a}.`, { d: 3 }); },
       T => { const f = T.int(5, 20), dO = f + T.int(3, 30), di = 1 / (1 / f - 1 / dO), r = round(di, 1);
         return num(`An object is ${dO} cm from a converging lens with focal length ${f} cm. How far from the lens is the image, to one decimal?`, r.a, `1/dᵢ = 1/${f} − 1/${dO}, so dᵢ ≈ ${r.a} cm.`, { unit: "cm", tol: r.tol, check: `1/(1/${f}-1/${dO})`, d: 3 }); },
       T => { const ho = T.int(2, 10), m = T.pick([0.5, 1.5, 2, 2.5, 3]), hi = ho * m; return num(`An object ${ho} cm tall forms an image ${B.fmt(hi, 2)} cm tall. What is the size of the magnification?`, B.fmt(m, 2), `m = hᵢ ÷ hₒ = ${B.fmt(hi, 2)} ÷ ${ho} = ${m}.`, { tol: 0.01 }); }] },
@@ -595,6 +609,8 @@
 
   B.add(K("Science", 10, "Physics", "The electromagnetic spectrum"), {
     a: { name: "Order of the spectrum", tip: "From longest wavelength (lowest frequency, lowest energy) to shortest: radio, microwave, infrared, visible, ultraviolet, X-ray, gamma.", g: [
+      T => { const U = T.shuffle([["Radio waves", "Broadcasting radio and TV"], ["Microwaves", "Heating food and cell signals"], ["Infrared", "TV remotes and thermal cameras"], ["Ultraviolet", "Sterilizing equipment"], ["X-rays", "Imaging bones"], ["Gamma rays", "Treating cancer"]]).slice(0, 4);
+        return match("Match each type of EM radiation to a common use.", U, U.map(([a, b]) => `${a}: ${b.toLowerCase()}`).join(". ") + ".", { d: 2 }); },
       T => { const S = ["radio waves", "microwaves", "infrared", "visible light", "ultraviolet", "X-rays", "gamma rays"], i = T.int(0, 5), j = T.int(i + 1, 6), hi = T.r() < 0.5;
         const ans = hi ? S[j] : S[i];
         return mc(`Which has ${hi ? "higher" : "lower"} frequency: ${S[i]} or ${S[j]}?`, cap(ans), [cap(hi ? S[i] : S[j]), "They have the same frequency"], `Order from low to high frequency: ${S.join(", ")}.`); },
